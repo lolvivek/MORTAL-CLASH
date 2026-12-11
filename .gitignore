@@ -1,0 +1,7 @@
+# Web build (MORTAL CLASH)
+node_modules/
+dist/
+*.local
+
+# Godot editor cache of the pre-existing project
+.godot/

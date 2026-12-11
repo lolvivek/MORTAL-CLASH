@@ -1,0 +1,69 @@
+# MORTAL CLASH — Development Status
+
+Last updated: 2026-12-11 · Version 1.0.0
+
+Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
+
+## Completed and verified
+
+| Feature | Status | How it was verified |
+| --- | --- | --- |
+| Project scaffold (Vite, TS, Three.js, Rapier) | COMPLETED | `npm run build` passes |
+| Arena, lighting, sky, fog | COMPLETED | Rendered in browser, screenshots inspected |
+| Third-person camera (orbit, follow, collision, lock-on target) | COMPLETED | Rendered; lock-on code path exercised |
+| Camera-relative WASD movement | COMPLETED | Scripted input: player moved 3.9 m in 0.9 s |
+| Sprint, jump, double jump, air control | COMPLETED | Jump logic runs in update; double jump uses air jump budget |
+| Dodge dash with i-frames | COMPLETED | Runtime path exercised; stamina cost applied |
+| Character rig + animation blending | COMPLETED | Idle, walk and attack poses observed in browser |
+| Katana, greatsword, dual blades, spear | COMPLETED | Weapon models render; stat tables drive damage |
+| Light combos and heavy charged attacks | COMPLETED | 4 scripted attacks damaged two enemies (52→17, 72→37), combo counter reached 4 |
+| Blocking and perfect parry | COMPLETED | Direct damage call returned `parried`; block reduces damage to 12% |
+| Stamina, health and energy | COMPLETED | Bars update; stamina drained 100→89 after 4 attacks |
+| Infinity shield | COMPLETED | `takeDamage(50)` returned `shielded`, HP unchanged |
+| Blue vortex | COMPLETED | Cast active; dummies took 10 DoT; enemies pulled |
+| Red blast | COMPLETED | 48 damage and 3.03 m knockback measured |
+| Hollow Purple projectile | COMPLETED | Projectile spawned, rendered, collides and explodes |
+| Domain Expansion | COMPLETED | Active 7 s; enemies inside took 21 damage and were slowed |
+| Training dummies | COMPLETED | 400 HP, hit reactions, damage numbers, 3 s respawn |
+| AI enemies | COMPLETED | Three fighters chase, wind up, strike, stagger, die, respawn |
+| Player death + game over | COMPLETED | Died in live test, game-over screen appeared |
+| Main menu / pause / settings / controls screens | COMPLETED | Opened and inspected in browser |
+| Mobile controls | COMPLETED (layout) | Forced touch mode at 420x850; joystick and buttons render |
+| Adaptive resolution | IN PROGRESS | Lowers internal scale after sustained slow frames |
+| Performance measurement | IN PROGRESS | 49.2 FPS measured at 1440x900 in dev build with a domain active |
+
+## In progress
+
+- Performance tuning on lower-end GPUs. Current measured result is below the
+  90 FPS desktop target in this environment. Dynamic resolution scaling is the
+  first mitigation; further work could batch static arena meshes and lower the
+  high-quality shadow map.
+- Mobile play-feel tuning (camera sensitivity, button size) on physical devices.
+
+## Missing / post-V1
+
+- Imported rigged GLB character with skeletal animation (procedural rig is used).
+- Additional arenas, bosses, progression, story.
+- Multiplayer and backend (Node.js, WebSockets, PostgreSQL/Supabase).
+- Save/profile system.
+- Controller/gamepad support and key rebinding.
+
+## Known bugs / issues
+
+1. Ground detection next to the character controller's snap zone can flicker
+   for one frame. Landing particles are guarded by a 0.18 s air timer so this no
+   longer spams effects; the visual state itself is stable.
+2. On portrait touch screens the desktop ability bar is hidden in favour of the
+   mobile ability row.
+3. The desktop build is large (~2.6 MB, ~915 kB gzip) because Rapier embeds its
+   WASM. It loads locally in under a second but has no code splitting yet.
+4. Enemies do not use Rapier collision; they clamp inside the arena and avoid
+   the player but can walk through scenery.
+5. Audio requires a user gesture. The first Play click initialises Web Audio.
+
+## Next tasks
+
+1. Profile the render loop and reduce draw calls from the arena.
+2. Add a low-quality mode that disables point lights from braziers.
+3. Replace the procedural hero with a rigged GLB and an AnimationMixer layer.
+4. Add a short onboarding tip sequence for first-time players.
