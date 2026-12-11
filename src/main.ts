@@ -1,6 +1,10 @@
 import { UI } from './ui/UI';
 import { Input } from './input/Input';
 import { Game } from './core/Game';
+import { injectSpeedInsights } from '@vercel/speed-insights';
+
+// Inject Vercel Speed Insights
+injectSpeedInsights();
 
 const ui = new UI();
 const input = new Input();
