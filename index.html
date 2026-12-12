@@ -30,7 +30,7 @@
         <div class="vitals">
           <div class="bar health">
             <div class="bar-fill" id="bar-health"></div>
-            <div class="bar-label"><span>VHALZOR · HEALTH</span><b id="txt-health">100</b></div>
+            <div class="bar-label"><span><span id="player-name">VHALZOR</span> &middot; HEALTH</span><b id="txt-health">100</b></div>
           </div>
           <div class="bar stamina">
             <div class="bar-fill" id="bar-stamina"></div>
@@ -126,7 +126,15 @@
           <div class="title-eyebrow">A SPATIAL COMBAT TRIAL</div>
           <h1 class="game-title">MORTAL<span>CLASH</span></h1>
           <div class="title-rule"><i></i><b>✦</b><i></i></div>
-          <p class="title-sub">You are VHALZOR. Master the blade. Bend the space between.</p>
+          <p class="title-sub">Select your fighter. Master the blade. Bend the space between.</p>
+        </div>
+        <div class="character-choice">
+          <label for="character-select">PLAY AS</label>
+          <select id="character-select" aria-describedby="character-description">
+            <option value="vhalzor">VHALZOR - ARMOURED LORD</option>
+            <option value="hoodie">HOODIE - QUATERNIUS FIGHTER</option>
+          </select>
+          <div id="character-description" class="character-description">Armoured lord - shared Hoodie skeleton</div>
         </div>
         <div class="menu-buttons">
           <button class="btn primary" id="btn-play">ENTER THE ARENA</button>

@@ -2,7 +2,12 @@ import * as THREE from 'three';
 import RAPIER, { type World, type RigidBody, type Collider, type KinematicCharacterController } from '@dimforge/rapier3d-compat';
 import { HoodieModel } from './HoodieModel';
 import { PLAYER_PALETTE } from './CharacterRig';
-import { PLAYER_DISPLAY_NAME } from './identity';
+import {
+  DEFAULT_PLAYER_CHARACTER,
+  PLAYER_CHARACTERS,
+  PLAYER_CHARACTER_IDS,
+  type PlayerCharacterId,
+} from './identity';
 import { buildWeapon, WEAPONS, type AttackStep, type WeaponDef, type WeaponId } from '../weapons/Weapons';
 import type { Effects } from '../effects/Effects';
 import type { AudioSystem } from '../audio/AudioSystem';
@@ -25,11 +30,13 @@ const WEAPON_COLORS: Record<WeaponId, number> = {
 export type DamageResult = 'hit' | 'blocked' | 'parried' | 'shielded' | 'none';
 
 export class Player {
-  readonly rig: HoodieModel;
-  readonly name = PLAYER_DISPLAY_NAME;
+  rig: HoodieModel;
   readonly position = new THREE.Vector3(0, 0, 12);
   readonly velocity = new THREE.Vector3();
   readonly focusPoint = new THREE.Vector3(0, 1.2, 12);
+
+  private readonly rigs: Record<PlayerCharacterId, HoodieModel>;
+  private characterId = DEFAULT_PLAYER_CHARACTER;
 
   maxHp = 120;
   hp = 120;
@@ -113,10 +120,19 @@ export class Player {
     this.arena = arena;
     this.cam = cam;
 
-    this.rig = new HoodieModel(PLAYER_PALETTE);
-    this.rig.root.position.copy(this.position);
-    this.rig.setFacing(this.facing);
-    scene.add(this.rig.root);
+    this.rigs = {
+      vhalzor: new HoodieModel(PLAYER_PALETTE, { appearance: 'vhalzor' }),
+      hoodie: new HoodieModel(PLAYER_PALETTE, { appearance: 'hoodie' }),
+    };
+    this.rig = this.rigs[this.characterId];
+    for (const id of PLAYER_CHARACTER_IDS) {
+      const rig = this.rigs[id];
+      rig.root.position.copy(this.position);
+      rig.setFacing(this.facing);
+      rig.root.visible = id === this.characterId;
+      scene.add(rig.root);
+    }
+    this.setCharacterDisplay();
     this.equipWeapon();
 
     this.body = world.createRigidBody(
@@ -137,6 +153,29 @@ export class Player {
 
   get weapon(): WeaponDef {
     return WEAPONS[this.weaponId];
+  }
+
+  get name(): string {
+    return PLAYER_CHARACTERS[this.characterId].displayName;
+  }
+
+  selectCharacter(id: PlayerCharacterId): void {
+    if (id === this.characterId) return;
+
+    this.rig.equip(null, false);
+    this.rig.root.visible = false;
+    this.characterId = id;
+    this.rig = this.rigs[id];
+    this.rig.root.visible = true;
+    this.rig.root.position.copy(this.position);
+    this.rig.setFacing(this.facing);
+    this.equipWeapon();
+    this.setCharacterDisplay();
+  }
+
+  private setCharacterDisplay(): void {
+    const character = PLAYER_CHARACTERS[this.characterId];
+    this.ui.setPlayerCharacter(character.displayName, character.glyph);
   }
 
   private equipWeapon(): void {

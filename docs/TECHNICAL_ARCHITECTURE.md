@@ -62,6 +62,12 @@ Damage flows through `Player.takeDamage`, which checks invulnerability,
 Infinity, block angle, parry timing and stamina. It returns
 `shielded | parried | blocked | hit | none` so enemies can react to a parry.
 
+The main-menu picker chooses between Vhalzor and Hoodie without changing the
+combat controller. Both appearances use `HoodieModel`, the shared Hoodie
+skeleton, and the same animation clips. Vhalzor's armor mesh keeps its own
+materials and is rebound from its source joint weights onto the standard
+skeleton when the model loads. Vhalzor is the default selection.
+
 ## Enemies
 
 `Enemy` implements `EnemyLike` (see `src/combat/types.ts`). Dummies and fighters
@@ -90,7 +96,9 @@ active/ready states.
 
 ## Rendering and art
 
-Everything is procedural geometry with `MeshStandardMaterial` and flat shading.
+Arena, weapon, and effect visuals are procedural geometry with
+`MeshStandardMaterial` and flat shading. Character bodies are GLB meshes driven
+by the shared Hoodie skeleton.
 The sky is a custom gradient shader on a back-side sphere; stars are a `Points`
 object. Lighting is a warm directional key with shadows, a cool fill and a
 hemisphere light. Braziers add four point lights without shadows.
@@ -102,9 +110,9 @@ exceed 24 ms.
 
 ## UI and input
 
-UI is HTML/CSS. Screens are toggled by class. The HUD reads state pushed from
-gameplay instead of polling. Damage numbers are projected with
-`Vector3.project` and removed after 1 s.
+UI is HTML/CSS. Screens are toggled by class. The main menu selects Vhalzor or
+Hoodie; the HUD reads state pushed from gameplay instead of polling. Damage
+numbers are projected with `Vector3.project` and removed after 1 s.
 
 `Input` normalises keyboard, mouse, pointer lock and touch into one action
 stream (`attack`, `heavy-down`, `jump`, `ability-blue`, ...). The player consumes
@@ -128,9 +136,9 @@ avoid tunnelling after a tab switch. `visibilitychange` pauses the game.
 
 - Add a weapon: add an entry in `WEAPONS` and a mesh builder in `Weapons.ts`.
 - Add an ability: add an entry to `ABILITIES`, a cast method and an update block.
-- Reskin a fighter: `HoodieModel` (the standard rig) takes a `Palette`; a new
-  look is a new palette, or a new GLB that keeps the same bone names and the
-  `AnimatedCharacter` interface (`root`, `update`, `setFacing`, `equip`).
+- Add a playable appearance: add its `PlayerCharacterId` profile and picker
+  option, then bind its mesh to `HoodieModel`'s standard skeleton. Keep the
+  `AnimatedCharacter` API (`root`, `update`, `setFacing`, `equip`).
 - Retarget a move: map a clip name in `HoodieModel`'s clip table, or an attack
   pose in `attackClip`.
 - Add a map: build geometry and export colliders/occluders/spawns like `Arena`.

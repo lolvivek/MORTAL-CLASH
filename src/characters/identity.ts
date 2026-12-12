@@ -1,6 +1,32 @@
-/** The playable character is the Blender-made fighter, named VHALZOR. */
+/** The model identities exposed by the main-menu fighter picker. */
+export type PlayerCharacterId = 'vhalzor' | 'hoodie';
+
+export const PLAYER_CHARACTER_IDS: readonly PlayerCharacterId[] = ['vhalzor', 'hoodie'];
+export const DEFAULT_PLAYER_CHARACTER: PlayerCharacterId = 'vhalzor';
+
+export const PLAYER_CHARACTERS: Record<
+  PlayerCharacterId,
+  { displayName: string; glyph: string; description: string }
+> = {
+  vhalzor: {
+    displayName: 'VHALZOR',
+    glyph: 'VZ',
+    description: 'Armoured lord · shared Hoodie skeleton',
+  },
+  hoodie: {
+    displayName: 'HOODIE',
+    glyph: 'HO',
+    description: 'Quaternius fighter · standard rig',
+  },
+};
+
+export function isPlayerCharacterId(value: string): value is PlayerCharacterId {
+  return value === 'vhalzor' || value === 'hoodie';
+}
+
+/** The playable character's original project-owned armor mesh. */
+export const VHALZOR_MODEL = 'assets/models/Vhalzor.glb';
+
+/** Kept for older model adapters that still use the original identity export. */
 export const PLAYER_NAME = 'Vhalzor';
 export const PLAYER_DISPLAY_NAME = 'VHALZOR';
-
-/** The player's model. Enemies keep the plain fighter in assets/models/Fighter.glb. */
-export const PLAYER_MODEL = 'assets/models/Vhalzor.glb';

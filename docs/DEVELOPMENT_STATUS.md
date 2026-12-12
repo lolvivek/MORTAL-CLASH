@@ -1,6 +1,6 @@
 # MORTAL CLASH — Development Status
 
-Last updated: 2026-12-12 · Version 1.0.5
+Last updated: 2026-12-12 · Version 1.0.6
 
 Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 
@@ -15,10 +15,11 @@ Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 | Sprint, jump, double jump, air control | COMPLETED | Jump logic runs in update; double jump uses air jump budget |
 | Dodge dash with i-frames | COMPLETED | Runtime path exercised; stamina cost applied |
 | Character rig + animation blending | COMPLETED | Idle, walk and attack poses observed in browser |
-| Standard hoodie rig for all characters | COMPLETED | Rendered in browser: player, two dummies and three enemies wear it; idle, walk and a horizontal attack pose screenshotted |
+| Standard hoodie rig for all characters | COMPLETED | Browser check: Vhalzor armor is rebound to the shared 62-joint skeleton; Hoodie and enemies render on the same rig |
+| Playable character selection | COMPLETED | Main-menu selection entered the arena as Hoodie and updated the HUD; Vhalzor remains the default |
 | Weapon in hand on the hoodie rig | COMPLETED | Katana renders at hand size after cancelling the armature's 100x bone scale; swing pose inspected |
 | Motifect combat clips retargeted | NOT STARTED | 40 FBX/BVH clips in `viveks res/`; the hoodie's own clips drive the moves for now |
-| Vhalzor player model | COMPLETED | GLB loaded in browser: 16 meshes, armour/glow/cape materials present; light attack played AttackH and dealt 13 damage; charged heavy played AttackDual and dealt 43; weapon switch showed greatsword in the right hand and dual blades in both hands; screenshot inspected |
+| Vhalzor player model | COMPLETED | Browser check: Vhalzor GLB mesh renders on the shared 62-joint skeleton with no load or console errors |
 | Vhalzor back view | COMPLETED | Rendered in Blender from behind; helm covers the head and the cape joins without gaps |
 | Vhalzor model detail | COMPLETED | GLB checked: 9 materials, 9 mesh parts, 1144 vertices, 12 animations. The old fighter has 4 materials and 456 vertices |
 | Phone landscape layout | COMPLETED | Emulated iPhone 12 landscape (844×390) with the touch switch: ability bar at 301..543 px, no overlap with the side buttons; rotate prompt hidden. Portrait shows the rotate prompt and pauses the run |

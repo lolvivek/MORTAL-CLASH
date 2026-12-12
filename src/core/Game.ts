@@ -104,6 +104,7 @@ export class Game {
       onQuit: () => this.quitToMenu(),
       onPause: () => this.pause(),
       onAbility: (id) => this.onAction(`ability-${id}`),
+      onCharacterChange: (id) => this.player.selectCharacter(id),
     });
 
     this.audio.setVolume(settings.value.volume);
@@ -167,8 +168,7 @@ export class Game {
       this.enemies.push(enemy);
     }
 
-    // The Blender-built fighter is the playable character (Vhalzor), driven
-    // by the Player class — he is not an enemy, so nothing to spawn here.
+    // Playable fighters are selected in the main menu and are owned by Player.
   }
 
   private onAction(action: string): void {

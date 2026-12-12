@@ -2,6 +2,21 @@
 
 All meaningful changes to the web game are recorded here.
 
+## [1.0.6] — 2026-12-12
+
+### Added
+
+- A main-menu character picker with Vhalzor and Hoodie as separate playable
+  appearances. Vhalzor remains the default; selecting a character updates the
+  player portrait and health label.
+
+### Changed
+
+- Vhalzor's armor, helm, glow and cape mesh is rebound at load time to the
+  standard Hoodie skeleton. Both playable appearances and all enemies now use
+  the same skeleton and Hoodie animation clips; the Vhalzor GLB's original
+  11-joint rig is not used at runtime.
+
 ## [1.0.5] — 2026-12-12
 
 ### Changed

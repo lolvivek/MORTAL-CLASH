@@ -7,10 +7,10 @@ third-party model:
 
 | Asset | Origin | Licence |
 | --- | --- | --- |
-| Character rig (`public/assets/models/Hoodie.glb`) | "Hoodie Character" by Quaternius (quaternius.com) | Third-party. The file states no licence; Quaternius packs are usually CC0. Confirm before release |
-| Vhalzor player model (`public/assets/models/Vhalzor.glb`) | Built in Blender by `tools/blender/make_vhalzor.py` from primitives | Project-owned |
-| Enemy fighter model (`public/assets/models/Fighter.glb`) | Built in Blender by `tools/blender/make_fighter.py` from primitives | Project-owned |
-| Hero character (body, armour, hair, cape) | Procedural primitives in `src/characters/CharacterRig.ts` (no longer used at runtime) | Project-owned |
+| Hoodie character and standard skeleton (`public/assets/models/Hoodie.glb`) | "Hoodie Character" by Quaternius (quaternius.com) | Third-party. The file states no licence; Quaternius packs are usually CC0. Confirm before release |
+| Vhalzor armor, helm, glow and cape mesh (`public/assets/models/Vhalzor.glb`) | Built in Blender by `tools/blender/make_vhalzor.py` from primitives | Project-owned; its joint weights are rebound to the Hoodie skeleton at runtime |
+| Legacy fighter model (`public/assets/models/Fighter.glb`) | Built in Blender by `tools/blender/make_fighter.py` from primitives | Project-owned; not loaded by the current web game |
+| Procedural hero body | Primitives in `src/characters/CharacterRig.ts` (not used at runtime; palette constants remain in use) | Project-owned |
 | Enemy and dummy characters | The hoodie rig with alternative palettes | Project-owned (palettes) |
 | Katana, greatsword, dual blades, spear | Procedural geometry in `src/weapons/Weapons.ts` | Project-owned |
 | Arena (temple, walls, ruins, rocks, trees, braziers, shrine) | Procedural geometry in `src/maps/Arena.ts` | Project-owned |
@@ -19,8 +19,8 @@ third-party model:
 | All sound effects | Synthesised with the Web Audio API in `src/audio/AudioSystem.ts` | Project-owned |
 | Interface (no web fonts, no icon images) | CSS and Unicode glyphs | Project-owned |
 
-This means the game works offline after the first load, and the only art
-attribution to settle is the character rig.
+This means the game works offline after the first load, and the only third-party
+art attribution to settle is the Quaternius Hoodie model.
 
 ## Reference assets (not shipped)
 

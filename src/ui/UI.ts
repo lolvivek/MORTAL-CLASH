@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import { settings, type Quality } from '../core/Settings';
+import {
+  DEFAULT_PLAYER_CHARACTER,
+  PLAYER_CHARACTERS,
+  isPlayerCharacterId,
+  type PlayerCharacterId,
+} from '../characters/identity';
 
 export interface UICallbacks {
   onPlay: () => void;
@@ -8,6 +14,7 @@ export interface UICallbacks {
   onQuit: () => void;
   onPause: () => void;
   onAbility: (id: string) => void;
+  onCharacterChange: (id: PlayerCharacterId) => void;
 }
 
 export interface AbilityDisplay {
@@ -37,6 +44,7 @@ export class UI {
       'ontouchstart' in window ||
       new URLSearchParams(window.location.search).has('mobile');
     this.bindScreens();
+    this.updateCharacterDescription(DEFAULT_PLAYER_CHARACTER);
     this.bindAbilityBar();
     this.bindSettings();
     this.syncSettingsUI();
@@ -58,6 +66,13 @@ export class UI {
     this.el('btn-quit')?.addEventListener('click', () => this.callbacks.onQuit?.());
     this.el('btn-retry')?.addEventListener('click', () => this.callbacks.onRestart?.());
     this.el('btn-go-menu')?.addEventListener('click', () => this.callbacks.onQuit?.());
+
+    const characterSelect = this.el('character-select') as HTMLSelectElement | null;
+    characterSelect?.addEventListener('change', () => {
+      if (!isPlayerCharacterId(characterSelect.value)) return;
+      this.updateCharacterDescription(characterSelect.value);
+      this.callbacks.onCharacterChange?.(characterSelect.value);
+    });
 
     this.el('btn-settings')?.addEventListener('click', () => {
       this.settingsFrom = 'menu';
@@ -241,6 +256,18 @@ export class UI {
     if (n) n.textContent = name;
     const g = this.el('weapon-glyph');
     if (g) g.textContent = glyph;
+  }
+
+  setPlayerCharacter(displayName: string, glyph: string): void {
+    const name = this.el('player-name');
+    if (name) name.textContent = displayName;
+    const portrait = this.el('player-glyph');
+    if (portrait) portrait.textContent = glyph;
+  }
+
+  private updateCharacterDescription(id: PlayerCharacterId): void {
+    const description = this.el('character-description');
+    if (description) description.textContent = PLAYER_CHARACTERS[id].description;
   }
 
   setAbilities(states: AbilityDisplay[]): void {

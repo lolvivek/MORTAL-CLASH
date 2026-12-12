@@ -248,6 +248,40 @@ body {
   width: min(340px, 86%);
 }
 
+.character-choice {
+  display: grid;
+  gap: 8px;
+  width: min(340px, 86%);
+  text-align: left;
+}
+.character-choice label {
+  color: var(--gold-dim);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+}
+.character-choice select {
+  width: 100%;
+  border: 1px solid rgba(217, 178, 106, 0.42);
+  border-radius: 0;
+  padding: 13px 14px;
+  background: rgba(18, 14, 28, 0.96);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+.character-choice select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.character-description {
+  min-height: 1em;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
 .btn {
   position: relative;
   appearance: none;
@@ -987,6 +1021,25 @@ kbd {
 
 /* Short landscape phones: keep the ability row clear of the other controls. */
 @media (orientation: landscape) and (max-height: 520px) {
+  #menu {
+    align-items: flex-start;
+    overflow-y: auto;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  #menu .menu-inner {
+    gap: 6px;
+    margin-block: auto;
+  }
+  #menu .game-title { font-size: clamp(30px, 9vh, 46px); }
+  #menu .title-eyebrow { margin-bottom: 4px; }
+  #menu .title-rule { margin: 6px auto 4px; }
+  #menu .character-choice { gap: 6px; }
+  #menu .character-choice select { padding: 8px 12px; }
+  #menu .menu-buttons { gap: 8px; }
+  #menu .menu-buttons .btn { padding: 8px 16px; }
+  #menu .menu-foot { display: none; }
+
   body.touch #ability-bar { gap: 3px; }
   body.touch .ability { width: 46px; height: 50px; }
   body.touch .ability-glyph { font-size: 16px; }

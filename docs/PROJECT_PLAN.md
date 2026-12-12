@@ -8,7 +8,7 @@ combat with four weapons, and five spatial techniques with real gameplay effects
 - Platform: desktop and mobile browsers (WebGL 2)
 - Stack: Three.js, TypeScript, Vite, Rapier 3D, Web Audio API
 - Art direction: low-poly stylised dark fantasy at dusk
-- Version 1 scope: one arena, one player character, two training dummies,
+- Version 1 scope: one arena, two selectable player characters, two training dummies,
   three AI enemies, five abilities. Multiplayer is out of scope.
 
 ## Runtime layout
@@ -17,7 +17,7 @@ combat with four weapons, and five spatial techniques with real gameplay effects
 index.html              UI shell (menus, HUD, mobile controls)
 src/
   core/                 Game loop, settings
-  characters/           Player controller, procedural character rig
+  characters/           Player controller, shared Hoodie skeleton and model adapters
   movement/             (movement lives in characters/Player.ts)
   camera/               Third-person orbit camera
   combat/               Shared combat interfaces
@@ -25,7 +25,7 @@ src/
   abilities/            Infinity, Blue, Red, Hollow Purple, Domain
   enemies/              Training dummy + AI enemy
   physics/              Rapier wrapper
-  animation/            (procedural animation lives in characters/CharacterRig.ts)
+  animation/            Shared rig clips are mapped in characters/HoodieModel.ts
   maps/                 Arena
   rendering/            Renderer, lights, sky
   effects/              Pooled particles, shockwaves, slashes
@@ -33,7 +33,7 @@ src/
   ui/                   HUD, menus, settings
   input/                Keyboard, mouse, touch
   utils/                Maths helpers
-public/                  (reserved for future GLB/audio assets)
+public/                  GLB assets, including Hoodie rig and Vhalzor appearance
 docs/                    This documentation set
 ```
 
@@ -63,13 +63,14 @@ npm run preview      # serve dist/ on http://127.0.0.1:5181
 | 6. Enemies | Training dummies, three AI fighters, respawn | COMPLETED |
 | 7. UI | Main menu, HUD, pause, settings, controls, mobile controls | COMPLETED |
 | 8. Optimisation | Adaptive resolution, quality presets, particle caps, measured FPS | IN PROGRESS |
-| 9. Content | Rigged GLB character, more arenas, more weapons | NOT STARTED (post-V1) |
+| 9. Content | Two playable GLB appearances on one shared rig; more arenas and weapons | IN PROGRESS (shared character rig shipped) |
 | 10. Multiplayer | Node + WebSocket + PostgreSQL/Supabase | NOT STARTED (V2) |
 
 ## Version 1 acceptance checklist
 
 - [x] Playable browser game with a start/pause/restart flow
 - [x] Complete 3D fantasy character built and animated
+- [x] Playable Vhalzor and Hoodie appearances share one standard skeleton and move set
 - [x] Third-person movement with sprint, jump, double jump, dodge
 - [x] Responsive orbit camera with collision and lock-on
 - [x] Four weapons with different stats, combos and heavy attacks
@@ -84,9 +85,11 @@ npm run preview      # serve dist/ on http://127.0.0.1:5181
 
 ## Known limitations for V1
 
-- Characters are procedural low-poly rigs, not imported rigged GLBs. This was
-  chosen so the game ships complete with no external asset download and a
-  consistent silhouette. `CharacterRig` is modular and can be replaced.
+- Vhalzor's project-owned armor mesh is rebound to the Hoodie skeleton at
+  runtime. The original Vhalzor GLB's separate rig and animations are retained
+  in the asset file but are not used by the web game.
+- The Motifect combat clips have not yet been retargeted; the Hoodie rig's
+  built-in clips drive both playable appearances and the enemy fighters.
 - The mobile joystick and buttons were laid out and verified at a 420x850
   viewport with touch mode forced on; they were not tested on physical phones.
 - No save games or progression. A run is self-contained.
