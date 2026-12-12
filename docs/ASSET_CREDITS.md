@@ -7,6 +7,8 @@ visual and sound is generated at runtime:
 
 | Asset | Origin | Licence |
 | --- | --- | --- |
+| Vhalzor player model (`public/assets/models/Vhalzor.glb`) | Built in Blender by `tools/blender/make_vhalzor.py` from primitives | Project-owned |
+| Enemy fighter model (`public/assets/models/Fighter.glb`) | Built in Blender by `tools/blender/make_fighter.py` from primitives | Project-owned |
 | Hero character (body, armour, hair, cape) | Procedural primitives in `src/characters/CharacterRig.ts` | Project-owned |
 | Enemy and dummy characters | Same rig with alternative palettes | Project-owned |
 | Katana, greatsword, dual blades, spear | Procedural geometry in `src/weapons/Weapons.ts` | Project-owned |

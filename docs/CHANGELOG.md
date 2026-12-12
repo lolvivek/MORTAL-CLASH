@@ -2,6 +2,36 @@
 
 All meaningful changes to the web game are recorded here.
 
+## [1.0.4] — 2026-12-12
+
+### Fixed
+
+- Vhalzor's helm now covers the back and sides of the head. Before, the bare
+  head showed from behind.
+- The cape is now two overlapping panels from the shoulders to the knees, with
+  a steel trim and a gold clasp. Before, it was narrow with gaps between parts.
+
+### Added
+
+- Back-view renders `preview_back.png` and `preview_back_quarter.png` in the
+  Blender script, to check the model from behind.
+
+## [1.0.3] — 2026-12-12
+
+### Added
+
+- Vhalzor player model: a new low-poly character built in Blender with dark
+  plate armour, horned helm, glowing violet eyes and chest core, and a crimson
+  cape. The model is `public/assets/models/Vhalzor.glb` and is made by
+  `tools/blender/make_vhalzor.py`.
+- The model keeps the full move set: Idle, Walk, Jump, Hit, Block, Death,
+  Punch, AttackH, AttackV, AttackThrust, AttackSpin, AttackDual.
+
+### Changed
+
+- The playable character now loads Vhalzor.glb. Enemies keep the earlier
+  fighter model. The model path is `PLAYER_MODEL` in `src/characters/identity.ts`.
+
 ## [1.0.2] — 2026-12-11
 
 ### Added

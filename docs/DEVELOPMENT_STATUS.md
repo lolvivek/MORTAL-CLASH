@@ -1,6 +1,6 @@
 # MORTAL CLASH — Development Status
 
-Last updated: 2026-12-11 · Version 1.0.0
+Last updated: 2026-12-12 · Version 1.0.4
 
 Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 
@@ -15,6 +15,11 @@ Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 | Sprint, jump, double jump, air control | COMPLETED | Jump logic runs in update; double jump uses air jump budget |
 | Dodge dash with i-frames | COMPLETED | Runtime path exercised; stamina cost applied |
 | Character rig + animation blending | COMPLETED | Idle, walk and attack poses observed in browser |
+| Vhalzor player model | COMPLETED | GLB loaded in browser: 16 meshes, armour/glow/cape materials present; light attack played AttackH and dealt 13 damage; charged heavy played AttackDual and dealt 43; weapon switch showed greatsword in the right hand and dual blades in both hands; screenshot inspected |
+| Vhalzor back view | COMPLETED | Rendered in Blender from behind; helm covers the head and the cape joins without gaps |
+| Vhalzor model detail | COMPLETED | GLB checked: 9 materials, 9 mesh parts, 1144 vertices, 12 animations. The old fighter has 4 materials and 456 vertices |
+| Phone landscape layout | COMPLETED | Emulated iPhone 12 landscape (844×390) with the touch switch: ability bar at 301..543 px, no overlap with the side buttons; rotate prompt hidden. Portrait shows the rotate prompt and pauses the run |
+| Vhalzor look on a real phone | NOT VERIFIED | Emulated in the browser only, not on a physical device |
 | Katana, greatsword, dual blades, spear | COMPLETED | Weapon models render; stat tables drive damage |
 | Light combos and heavy charged attacks | COMPLETED | 4 scripted attacks damaged two enemies (52→17, 72→37), combo counter reached 4 |
 | Blocking and perfect parry | COMPLETED | Direct damage call returned `parried`; block reduces damage to 12% |

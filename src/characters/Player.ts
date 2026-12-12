@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import RAPIER, { type World, type RigidBody, type Collider, type KinematicCharacterController } from '@dimforge/rapier3d-compat';
 import { FighterModel } from './FighterModel';
-import { PLAYER_DISPLAY_NAME } from './identity';
+import { PLAYER_DISPLAY_NAME, PLAYER_MODEL } from './identity';
 import { buildWeapon, WEAPONS, type AttackStep, type WeaponDef, type WeaponId } from '../weapons/Weapons';
 import type { Effects } from '../effects/Effects';
 import type { AudioSystem } from '../audio/AudioSystem';
@@ -112,7 +112,7 @@ export class Player {
     this.arena = arena;
     this.cam = cam;
 
-    this.rig = new FighterModel();
+    this.rig = new FighterModel(new URL(PLAYER_MODEL, document.baseURI).href);
     this.rig.root.position.copy(this.position);
     this.rig.setFacing(this.facing);
     scene.add(this.rig.root);
