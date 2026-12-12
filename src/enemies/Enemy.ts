@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import {
-  CharacterRig,
   DUMMY_PALETTE,
   ENEMY_PALETTE,
   type AnimatedCharacter,
 } from '../characters/CharacterRig';
-import { FighterModel } from '../characters/FighterModel';
+import { HoodieModel } from '../characters/HoodieModel';
 import { buildWeapon, type WeaponId } from '../weapons/Weapons';
 import type { Effects } from '../effects/Effects';
 import type { AudioSystem } from '../audio/AudioSystem';
@@ -20,8 +19,6 @@ export interface EnemyOptions {
   dummy?: boolean;
   hp?: number;
   weapon?: WeaponId;
-  /** 'glb' uses the animated Blender model instead of the procedural rig. */
-  model?: 'rig' | 'glb';
 }
 
 type AiState = 'idle' | 'chase' | 'windup' | 'recover' | 'staggered' | 'dead';
@@ -77,17 +74,13 @@ export class Enemy implements EnemyLike {
     this.spawn = opts.position.clone();
     this.position.copy(opts.position);
 
-    this.rig =
-      opts.model === 'glb'
-        ? new FighterModel()
-        : new CharacterRig(this.isDummy ? DUMMY_PALETTE : ENEMY_PALETTE, { cape: !this.isDummy });
+    // Every character uses the standard hoodie skeleton, tinted per role.
+    this.rig = new HoodieModel(this.isDummy ? DUMMY_PALETTE : ENEMY_PALETTE);
     this.rig.root.position.copy(this.position);
     this.rig.setFacing(Math.PI);
     scene.add(this.rig.root);
 
-    if (opts.model === 'glb') {
-      // The GLB fighter is bare-handed; no weapon mesh.
-    } else if (!this.isDummy) {
+    if (!this.isDummy) {
       const weapon = buildWeapon(opts.weapon ?? 'katana');
       this.rig.equip(weapon.group, false);
     } else {

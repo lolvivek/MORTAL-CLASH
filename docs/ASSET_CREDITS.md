@@ -2,15 +2,16 @@
 
 ## Shipped assets
 
-Version 1 ships **no third-party models, textures, fonts or audio files**. Every
-visual and sound is generated at runtime:
+Most visuals and sounds are generated at runtime. The character rig is the one
+third-party model:
 
 | Asset | Origin | Licence |
 | --- | --- | --- |
+| Character rig (`public/assets/models/Hoodie.glb`) | "Hoodie Character" by Quaternius (quaternius.com) | Third-party. The file states no licence; Quaternius packs are usually CC0. Confirm before release |
 | Vhalzor player model (`public/assets/models/Vhalzor.glb`) | Built in Blender by `tools/blender/make_vhalzor.py` from primitives | Project-owned |
 | Enemy fighter model (`public/assets/models/Fighter.glb`) | Built in Blender by `tools/blender/make_fighter.py` from primitives | Project-owned |
-| Hero character (body, armour, hair, cape) | Procedural primitives in `src/characters/CharacterRig.ts` | Project-owned |
-| Enemy and dummy characters | Same rig with alternative palettes | Project-owned |
+| Hero character (body, armour, hair, cape) | Procedural primitives in `src/characters/CharacterRig.ts` (no longer used at runtime) | Project-owned |
+| Enemy and dummy characters | The hoodie rig with alternative palettes | Project-owned (palettes) |
 | Katana, greatsword, dual blades, spear | Procedural geometry in `src/weapons/Weapons.ts` | Project-owned |
 | Arena (temple, walls, ruins, rocks, trees, braziers, shrine) | Procedural geometry in `src/maps/Arena.ts` | Project-owned |
 | Sky gradient, stars, mountains | Shader and geometry in `src/rendering/SceneManager.ts`, `Arena.ts` | Project-owned |
@@ -18,8 +19,17 @@ visual and sound is generated at runtime:
 | All sound effects | Synthesised with the Web Audio API in `src/audio/AudioSystem.ts` | Project-owned |
 | Interface (no web fonts, no icon images) | CSS and Unicode glyphs | Project-owned |
 
-This means the game works offline after the first load and has no attribution
-requirements for art or audio.
+This means the game works offline after the first load, and the only art
+attribution to settle is the character rig.
+
+## Reference assets (not shipped)
+
+`viveks res/` holds the user's source material. These files are not loaded by
+the game and are not part of the build:
+
+| Asset | Origin | Use |
+| --- | --- | --- |
+| Motifect Combat Motion Pack (40 FBX/BVH clips) | Motifect AI (motifect.io) | Reference for retargeting combat moves; no licence stated in the pack |
 
 ## Runtime libraries
 

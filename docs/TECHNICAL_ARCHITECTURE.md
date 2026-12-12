@@ -128,6 +128,9 @@ avoid tunnelling after a tab switch. `visibilitychange` pauses the game.
 
 - Add a weapon: add an entry in `WEAPONS` and a mesh builder in `Weapons.ts`.
 - Add an ability: add an entry to `ABILITIES`, a cast method and an update block.
-- Replace the hero: swap `CharacterRig` for a GLB loader while keeping
-  `setFacing`, `update` and `equip`.
+- Reskin a fighter: `HoodieModel` (the standard rig) takes a `Palette`; a new
+  look is a new palette, or a new GLB that keeps the same bone names and the
+  `AnimatedCharacter` interface (`root`, `update`, `setFacing`, `equip`).
+- Retarget a move: map a clip name in `HoodieModel`'s clip table, or an attack
+  pose in `attackClip`.
 - Add a map: build geometry and export colliders/occluders/spawns like `Arena`.

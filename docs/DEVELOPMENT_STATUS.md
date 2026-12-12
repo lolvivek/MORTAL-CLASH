@@ -1,6 +1,6 @@
 # MORTAL CLASH — Development Status
 
-Last updated: 2026-12-12 · Version 1.0.4
+Last updated: 2026-12-12 · Version 1.0.5
 
 Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 
@@ -15,6 +15,9 @@ Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 | Sprint, jump, double jump, air control | COMPLETED | Jump logic runs in update; double jump uses air jump budget |
 | Dodge dash with i-frames | COMPLETED | Runtime path exercised; stamina cost applied |
 | Character rig + animation blending | COMPLETED | Idle, walk and attack poses observed in browser |
+| Standard hoodie rig for all characters | COMPLETED | Rendered in browser: player, two dummies and three enemies wear it; idle, walk and a horizontal attack pose screenshotted |
+| Weapon in hand on the hoodie rig | COMPLETED | Katana renders at hand size after cancelling the armature's 100x bone scale; swing pose inspected |
+| Motifect combat clips retargeted | NOT STARTED | 40 FBX/BVH clips in `viveks res/`; the hoodie's own clips drive the moves for now |
 | Vhalzor player model | COMPLETED | GLB loaded in browser: 16 meshes, armour/glow/cape materials present; light attack played AttackH and dealt 13 damage; charged heavy played AttackDual and dealt 43; weapon switch showed greatsword in the right hand and dual blades in both hands; screenshot inspected |
 | Vhalzor back view | COMPLETED | Rendered in Blender from behind; helm covers the head and the cape joins without gaps |
 | Vhalzor model detail | COMPLETED | GLB checked: 9 materials, 9 mesh parts, 1144 vertices, 12 animations. The old fighter has 4 materials and 456 vertices |
@@ -47,7 +50,7 @@ Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 
 ## Missing / post-V1
 
-- Imported rigged GLB character with skeletal animation (procedural rig is used).
+- Retarget the Motifect combat clip pack onto the standard rig.
 - Additional arenas, bosses, progression, story.
 - Multiplayer and backend (Node.js, WebSockets, PostgreSQL/Supabase).
 - Save/profile system.
@@ -70,5 +73,5 @@ Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 
 1. Profile the render loop and reduce draw calls from the arena.
 2. Add a low-quality mode that disables point lights from braziers.
-3. Replace the procedural hero with a rigged GLB and an AnimationMixer layer.
+3. Retarget the Motifect clips onto the hoodie skeleton and map them to the moves.
 4. Add a short onboarding tip sequence for first-time players.

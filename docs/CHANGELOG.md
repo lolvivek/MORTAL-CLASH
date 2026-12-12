@@ -2,6 +2,34 @@
 
 All meaningful changes to the web game are recorded here.
 
+## [1.0.5] — 2026-12-12
+
+### Changed
+
+- One standard rig for every character. All fighters now use the Hoodie
+  skeleton from Quaternius (`public/assets/models/Hoodie.glb`) through the new
+  `src/characters/HoodieModel.ts`, which implements the existing
+  `AnimatedCharacter` interface. The model is loaded once and cloned per
+  fighter, and each fighter keeps its own look by tinting the materials with
+  its palette (player, enemy, dummy).
+- The hoodie's own clips drive the moves: Idle, Walk, Run, Punch, Kick, hit,
+  death, roll and sword clips are mapped to the game's attack poses.
+- `Enemy` no longer takes a `model: 'rig' | 'glb'` option; all enemies use the
+  standard rig.
+
+### Fixed
+
+- The glTF loader removes dots from node names (`Wrist.R` becomes `WristR`), so
+  the hand bones were never found and the weapon was not attached. The lookup
+  now accepts both names.
+- A weapon parented to a wrist bone rendered 100 times too large, because the
+  armature node is scaled 100. The grip now cancels the bone's world scale.
+
+### Not done
+
+- The Motifect combat clip pack in `viveks res/` (40 FBX/BVH clips, no mesh) is
+  not retargeted yet; the hoodie's built-in clips are used instead.
+
 ## [1.0.4] — 2026-12-12
 
 ### Fixed
