@@ -16,14 +16,16 @@ export interface QualityPreset {
   shadowMapSize: number;
   shadows: boolean;
   particles: number;
+  /** Cap on simultaneous transient effect meshes (rings, shells, slashes). */
+  fadingMeshes: number;
   shadowsSoft: boolean;
   fogDensity: number;
 }
 
 export const QUALITY: Record<Quality, QualityPreset> = {
-  low: { pixelRatioCap: 1, shadowMapSize: 512, shadows: false, particles: 120, shadowsSoft: false, fogDensity: 0.016 },
-  medium: { pixelRatioCap: 1.25, shadowMapSize: 1024, shadows: true, particles: 260, shadowsSoft: false, fogDensity: 0.013 },
-  high: { pixelRatioCap: 2, shadowMapSize: 2048, shadows: true, particles: 420, shadowsSoft: true, fogDensity: 0.011 },
+  low: { pixelRatioCap: 1, shadowMapSize: 512, shadows: false, particles: 120, fadingMeshes: 8, shadowsSoft: false, fogDensity: 0.016 },
+  medium: { pixelRatioCap: 1.25, shadowMapSize: 1024, shadows: true, particles: 260, fadingMeshes: 16, shadowsSoft: false, fogDensity: 0.013 },
+  high: { pixelRatioCap: 2, shadowMapSize: 2048, shadows: true, particles: 420, fadingMeshes: 24, shadowsSoft: true, fogDensity: 0.011 },
 };
 
 const KEY = 'mortal-clash.settings.v1';

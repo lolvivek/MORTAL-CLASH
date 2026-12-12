@@ -50,6 +50,7 @@ export class Enemy implements EnemyLike {
   private hitTimer = 0;
   private staggerTimer = 0;
   private slowTimer = 0;
+  private lockTimer = 0;
   private deathTimer = 0;
   private respawnTimer = 0;
   private knockback = new THREE.Vector3();
@@ -106,6 +107,7 @@ export class Enemy implements EnemyLike {
     this.hitTimer = Math.max(0, this.hitTimer - dt * 1.9);
     this.staggerTimer = Math.max(0, this.staggerTimer - dt);
     this.slowTimer = Math.max(0, this.slowTimer - dt);
+    this.lockTimer = Math.max(0, this.lockTimer - dt);
 
     if (!this.alive) {
       this.deathTimer += dt;
@@ -136,6 +138,15 @@ export class Enemy implements EnemyLike {
       // Training dummies just stand, sway and recover.
       this.facing = dampAngle(this.facing, Math.PI, 3, dt);
       this.animate(dt, 0, null, this.staggerTimer > 0 ? 1 : 0);
+      return;
+    }
+
+    // Stasis: held in place, cannot move or attack, takes amplified damage.
+    if (this.lockTimer > 0) {
+      this.state = 'idle';
+      this.animate(dt, 0, null, 0);
+      this.focusPoint.set(this.position.x, this.position.y + 1.3, this.position.z);
+      this.rig.root.position.copy(this.position);
       return;
     }
 
@@ -268,6 +279,8 @@ export class Enemy implements EnemyLike {
 
   takeDamage(amount: number, from: THREE.Vector3, knockback: number, heavy: boolean): boolean {
     if (!this.alive) return false;
+    // Held enemies take extra damage from every source.
+    if (this.lockTimer > 0) amount = Math.round(amount * 1.25);
     this.hp -= amount;
     this.hitTimer = 1;
     this.hitStrength = heavy ? 1.35 : 1;
@@ -326,6 +339,14 @@ export class Enemy implements EnemyLike {
     this.slowTimer = Math.max(this.slowTimer, seconds);
   }
 
+  applyLock(seconds: number): void {
+    if (!this.alive || this.isDummy) return;
+    this.lockTimer = Math.max(this.lockTimer, seconds);
+    this.state = 'idle';
+    this.stateTimer = 0;
+    this.knockback.set(0, 0, 0);
+  }
+
   stagger(seconds: number): void {
     this.staggerTimer = Math.max(this.staggerTimer, seconds);
     this.state = 'idle';
@@ -340,6 +361,7 @@ export class Enemy implements EnemyLike {
     this.deathTimer = 0;
     this.hitTimer = 0;
     this.staggerTimer = 0;
+    this.lockTimer = 0;
     this.state = 'idle';
     this.attackCooldown = 1;
     this.rig.root.visible = true;

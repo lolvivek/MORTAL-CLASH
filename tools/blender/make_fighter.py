@@ -9,7 +9,8 @@ import os
 import bpy
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT_DIR = os.path.join(ROOT, "demo", "assets", "models")
+# The web game loads the model from public/assets/models.
+OUT_DIR = os.path.join(ROOT, "public", "assets", "models")
 OUT_GLB = os.path.join(OUT_DIR, "Fighter.glb")
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -32,6 +33,15 @@ skin = make_mat("Skin", (0.62, 0.40, 0.28))
 cloth = make_mat("Cloth", (0.45, 0.06, 0.07))
 steel = make_mat("Steel", (0.55, 0.57, 0.62), 0.35, 0.9)
 dark = make_mat("Dark", (0.12, 0.11, 0.10), 0.7)
+
+# Emissive material for the eyes and the belt emblem.
+glow = bpy.data.materials.new("Glow")
+glow.use_nodes = True
+_gn = glow.node_tree.nodes["Principled BSDF"]
+_gn.inputs["Base Color"].default_value = (0.35, 0.75, 1.0, 1.0)
+if "Emission Color" in _gn.inputs:
+    _gn.inputs["Emission Color"].default_value = (0.35, 0.75, 1.0, 1.0)
+    _gn.inputs["Emission Strength"].default_value = 4.0
 
 # ---------------------------------------------------------------- armature
 arm_data = bpy.data.armatures.new("Rig")
@@ -87,11 +97,20 @@ box("head", (0.28, 0.30, 0.30), (0, 0, 1.64), skin, "head")
 box("helm", (0.33, 0.35, 0.14), (0, 0, 1.76), steel, "head")
 for s, x in (("l", 1), ("r", -1)):
     box(f"upper_arm_{s}", (0.16, 0.16, 0.36), (0.30 * x, 0, 1.26), skin, f"upper_arm_{s}")
+    # Steel pauldron over each shoulder.
+    box(f"pauldron_{s}", (0.24, 0.26, 0.14), (0.39 * x, 0, 1.43), steel, f"upper_arm_{s}")
     box(f"forearm_{s}", (0.14, 0.14, 0.34), (0.32 * x, 0, 0.94), skin, f"forearm_{s}")
     box(f"hand_{s}", (0.15, 0.17, 0.14), (0.32 * x, 0, 0.76), skin, f"forearm_{s}")
     box(f"thigh_{s}", (0.19, 0.20, 0.48), (0.12 * x, 0, 0.78), dark, f"thigh_{s}")
     box(f"shin_{s}", (0.17, 0.18, 0.46), (0.12 * x, 0, 0.32), dark, f"shin_{s}")
     box(f"foot_{s}", (0.18, 0.32, 0.14), (0.12 * x, -0.05, 0.07), steel, f"shin_{s}")
+
+# Silhouette details: glowing eyes, a helm crest, a belt emblem and a short cape.
+for s, x in (("l", 1), ("r", -1)):
+    box(f"eye_{s}", (0.05, 0.03, 0.035), (0.07 * x, -0.152, 1.65), glow, "head")
+box("crest", (0.05, 0.26, 0.12), (0, 0.02, 1.87), steel, "head")
+box("emblem", (0.10, 0.04, 0.10), (0, -0.17, 1.09), glow, "spine")
+box("cape", (0.48, 0.05, 0.66), (0, 0.20, 1.18), cloth, "spine")
 
 bpy.ops.object.select_all(action="DESELECT")
 for ob in parts:
@@ -206,6 +225,24 @@ for frame, s in frames:
     })
     key(frame)
 
+# Run: 1..20 loop, bigger stride than the walk, leaning forward
+act = new_action("Run")
+for frame, s in ((1, 1), (6, 0), (11, -1), (16, 0), (20, 1)):
+    set_pose({
+        "thigh_l": {"rot": (-48 * s, 0, 0)},
+        "thigh_r": {"rot": (48 * s, 0, 0)},
+        "shin_l": {"rot": (46 * max(0, s) + 18, 0, 0)},
+        "shin_r": {"rot": (46 * max(0, -s) + 18, 0, 0)},
+        "upper_arm_l": {"rot": (40 * s, 0, -6)},
+        "upper_arm_r": {"rot": (-40 * s, 0, 6)},
+        "forearm_l": {"rot": (-55, 0, 0)},
+        "forearm_r": {"rot": (-55, 0, 0)},
+        "spine": {"rot": (14, 0, 0)},
+        "head": {"rot": (-8, 0, 0)},
+        "hips": {"loc": (0, -0.05 * abs(s), 0), "rot": (0, 0, 5 * s)},
+    })
+    key(frame)
+
 # Death: 1..30, fall backwards to the floor
 death = new_action("Death")
 set_pose({})
@@ -304,6 +341,30 @@ set_pose({}); key(1)
 set_pose(jump_pose); key(6)
 set_pose(jump_pose); key(18)
 set_pose({}); key(24)
+
+# Cast: gather energy at the chest, arms wide, then release forward
+act = new_action("Cast")
+set_pose({}); key(1)
+set_pose({"spine": {"rot": (-6, 0, 0)}, "upper_arm_r": {"rot": (-30, 0, -40)}, "forearm_r": {"rot": (-80, 0, 0)}, "upper_arm_l": {"rot": (-30, 0, 40)}, "forearm_l": {"rot": (-80, 0, 0)}, "hips": {"loc": (0, -0.03, 0)}}); key(8)
+set_pose({"spine": {"rot": (10, 0, 0)}, "upper_arm_r": {"rot": (-92, 0, -4)}, "forearm_r": {"rot": (-4, 0, 0)}, "upper_arm_l": {"rot": (-92, 0, 4)}, "forearm_l": {"rot": (-4, 0, 0)}, "hips": {"loc": (0, 0, -0.05)}}); key(13)
+set_pose({"spine": {"rot": (10, 0, 0)}, "upper_arm_r": {"rot": (-92, 0, -4)}, "forearm_r": {"rot": (-4, 0, 0)}, "upper_arm_l": {"rot": (-92, 0, 4)}, "forearm_l": {"rot": (-4, 0, 0)}}); key(17)
+set_pose({}); key(28)
+
+# CastUltimate: long wind-up, both hands overhead, big slam forward
+act = new_action("CastUltimate")
+set_pose({}); key(1)
+set_pose({"spine": {"rot": (-16, 0, 0)}, "upper_arm_r": {"rot": (-150, 0, 10)}, "forearm_r": {"rot": (-40, 0, 0)}, "upper_arm_l": {"rot": (-150, 0, -10)}, "forearm_l": {"rot": (-40, 0, 0)}, "hips": {"loc": (0, 0.04, 0.02)}}); key(12)
+set_pose({"spine": {"rot": (26, 0, 0)}, "upper_arm_r": {"rot": (-78, 0, -8)}, "forearm_r": {"rot": (-2, 0, 0)}, "upper_arm_l": {"rot": (-78, 0, 8)}, "forearm_l": {"rot": (-2, 0, 0)}, "hips": {"loc": (0, -0.06, -0.06)}, "thigh_l": {"rot": (-16, 0, 0)}}); key(20)
+set_pose({"spine": {"rot": (26, 0, 0)}, "upper_arm_r": {"rot": (-78, 0, -8)}, "forearm_r": {"rot": (-2, 0, 0)}, "upper_arm_l": {"rot": (-78, 0, 8)}, "forearm_l": {"rot": (-2, 0, 0)}}); key(26)
+set_pose({}); key(40)
+
+# CastDomain: throw both arms outward and hold as the domain unfurls
+act = new_action("CastDomain")
+set_pose({}); key(1)
+set_pose({"spine": {"rot": (-10, 0, 0)}, "upper_arm_r": {"rot": (-100, 0, 60)}, "forearm_r": {"rot": (-20, 0, 0)}, "upper_arm_l": {"rot": (-100, 0, -60)}, "forearm_l": {"rot": (-20, 0, 0)}, "hips": {"loc": (0, -0.05, 0)}}); key(10)
+set_pose({"spine": {"rot": (6, 0, 0)}, "upper_arm_r": {"rot": (-60, 0, 105)}, "forearm_r": {"rot": (-6, 0, 0)}, "upper_arm_l": {"rot": (-60, 0, -105)}, "forearm_l": {"rot": (-6, 0, 0)}, "head": {"rot": (-8, 0, 0)}}); key(22)
+set_pose({"spine": {"rot": (6, 0, 0)}, "upper_arm_r": {"rot": (-60, 0, 105)}, "forearm_r": {"rot": (-6, 0, 0)}, "upper_arm_l": {"rot": (-60, 0, -105)}, "forearm_l": {"rot": (-6, 0, 0)}, "head": {"rot": (-8, 0, 0)}}); key(34)
+set_pose({}); key(46)
 
 bpy.ops.object.mode_set(mode="OBJECT")
 
