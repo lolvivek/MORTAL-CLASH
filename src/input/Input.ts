@@ -15,7 +15,10 @@ export type GameAction =
   | 'ability-blue'
   | 'ability-red'
   | 'ability-purple'
-  | 'ability-domain';
+  | 'ability-domain'
+  | 'ability-fold'
+  | 'ability-lock'
+  | 'ability-rct';
 
 const ABILITY_KEYS: Record<string, GameAction> = {
   Digit1: 'ability-infinity',
@@ -23,11 +26,17 @@ const ABILITY_KEYS: Record<string, GameAction> = {
   Digit3: 'ability-red',
   Digit4: 'ability-purple',
   Digit5: 'ability-domain',
+  Digit6: 'ability-fold',
+  Digit7: 'ability-lock',
+  Digit8: 'ability-rct',
   Numpad1: 'ability-infinity',
   Numpad2: 'ability-blue',
   Numpad3: 'ability-red',
   Numpad4: 'ability-purple',
   Numpad5: 'ability-domain',
+  Numpad6: 'ability-fold',
+  Numpad7: 'ability-lock',
+  Numpad8: 'ability-rct',
 };
 
 const MOVE_KEYS = new Set([

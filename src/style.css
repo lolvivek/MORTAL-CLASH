@@ -783,6 +783,9 @@ kbd {
 .ability-glyph.red { color: var(--red); text-shadow: 0 0 12px rgba(255, 74, 82, 0.8); }
 .ability-glyph.purple { color: var(--purple); text-shadow: 0 0 12px rgba(161, 84, 255, 0.8); }
 .ability-glyph.domain { color: #e3c6ff; }
+.ability-glyph.fold { color: #d8fbff; text-shadow: 0 0 12px rgba(216, 251, 255, 0.8); }
+.ability-glyph.lock { color: #c8b8ff; text-shadow: 0 0 12px rgba(200, 184, 255, 0.8); }
+.ability-glyph.rct { color: #ffd36a; text-shadow: 0 0 12px rgba(255, 211, 106, 0.8); }
 .ability-name {
   font-size: 7px;
   letter-spacing: 0.16em;

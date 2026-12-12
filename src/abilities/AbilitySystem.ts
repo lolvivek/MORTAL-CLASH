@@ -5,9 +5,12 @@ import type { Effects } from '../effects/Effects';
 import type { AudioSystem } from '../audio/AudioSystem';
 import type { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
 import type { UI, AbilityDisplay } from '../ui/UI';
+import { settings } from '../core/Settings';
 import { clamp, rand } from '../utils/math';
 
-export type AbilityId = 'infinity' | 'blue' | 'red' | 'purple' | 'domain';
+export type AbilityId =
+  | 'infinity' | 'blue' | 'red' | 'purple' | 'domain'
+  | 'fold' | 'lock' | 'rct';
 
 export interface AbilityInfo {
   id: AbilityId;
@@ -22,6 +25,9 @@ export const ABILITIES: Record<AbilityId, AbilityInfo> = {
   red: { id: 'red', name: 'RED', cost: 35, cooldown: 10 },
   purple: { id: 'purple', name: 'HOLLOW PURPLE', cost: 55, cooldown: 14 },
   domain: { id: 'domain', name: 'DOMAIN EXPANSION', cost: 80, cooldown: 30 },
+  fold: { id: 'fold', name: 'SPACE FOLD', cost: 20, cooldown: 7 },
+  lock: { id: 'lock', name: 'MASS LOCK', cost: 35, cooldown: 13 },
+  rct: { id: 'rct', name: 'REVERSE CURSED TECHNIQUE', cost: 40, cooldown: 20 },
 };
 
 interface Vortex {
@@ -55,6 +61,33 @@ interface Domain {
   time: number;
   duration: number;
   tick: number;
+}
+
+interface MassLock {
+  position: THREE.Vector3;
+  time: number;
+  duration: number;
+  radius: number;
+}
+
+interface Rift {
+  position: THREE.Vector3;
+  time: number;
+  duration: number;
+}
+
+interface HealChannel {
+  time: number;
+  duration: number;
+  healed: number;
+}
+
+interface Shard {
+  mesh: THREE.Group;
+  orbit: THREE.Mesh;
+  time: number;
+  duration: number;
+  fireTimer: number;
 }
 
 function energySphere(color: number, radius: number, detail = 2): THREE.Mesh {
@@ -97,9 +130,9 @@ function energySphere(color: number, radius: number, detail = 2): THREE.Mesh {
 }
 
 /**
- * The five spatial techniques. Every ability has a cost, a cooldown and a real
- * gameplay effect: shielding, pulling, blasting, a travelling projectile and a
- * damage/slow domain.
+ * The eight spatial techniques. Every ability has a cost, a cooldown and a real
+ * gameplay effect: shielding, pulling, blasting, a travelling projectile, a
+ * damage/slow domain, a blink, a stasis lock and a channeled heal.
  */
 export class AbilitySystem {
   private player: Player;
@@ -116,13 +149,23 @@ export class AbilitySystem {
     red: 0,
     purple: 0,
     domain: 0,
+    fold: 0,
+    lock: 0,
+    rct: 0,
   };
 
   private infinity: { active: boolean; time: number; duration: number; mesh: THREE.Mesh } | null = null;
   private vortexes: Vortex[] = [];
   private projectiles: Projectile[] = [];
   private domain: Domain | null = null;
+  private massLock: MassLock | null = null;
+  private rift: Rift | null = null;
+  private heal: HealChannel | null = null;
+  private shard: Shard | null = null;
   private forward = new THREE.Vector3();
+  private tmp = new THREE.Vector3();
+  /** Two reusable lights shared by all abilities instead of one per effect. */
+  private lightPool: THREE.PointLight[] = [];
 
   constructor(
     player: Player,
@@ -142,6 +185,30 @@ export class AbilitySystem {
     this.scene = scene;
   }
 
+  private acquireLight(color: number, intensity: number, distance: number): THREE.PointLight | null {
+    // Extra lights cost per-fragment work on every lit material; skip on low.
+    if (settings.value.quality === 'low') return null;
+    let light = this.lightPool.find((l) => !l.visible);
+    if (!light) {
+      if (this.lightPool.length >= 2) {
+        const recycled = this.lightPool.shift();
+        if (recycled) this.scene.remove(recycled);
+      }
+      light = new THREE.PointLight(color, intensity, distance, 2);
+      this.lightPool.push(light);
+      this.scene.add(light);
+    }
+    light.color.setHex(color);
+    light.intensity = intensity;
+    light.distance = distance;
+    light.visible = true;
+    return light;
+  }
+
+  private releaseLight(light: THREE.PointLight | null): void {
+    if (light) light.visible = false;
+  }
+
   get infinityActive(): boolean {
     return !!this.infinity && this.infinity.active;
   }
@@ -155,6 +222,9 @@ export class AbilitySystem {
     if (id === 'domain') return this.domainActive;
     if (id === 'blue') return this.vortexes.length > 0;
     if (id === 'purple') return this.projectiles.length > 0;
+    if (id === 'fold') return false;
+    if (id === 'lock') return !!this.massLock;
+    if (id === 'rct') return !!this.heal;
     return false;
   }
 
@@ -196,6 +266,9 @@ export class AbilitySystem {
       case 'red': this.activateRed(); break;
       case 'purple': this.activatePurple(); break;
       case 'domain': this.activateDomain(); break;
+      case 'fold': this.activateFold(); break;
+      case 'lock': this.activateMassLock(); break;
+      case 'rct': this.activateRct(); break;
     }
     return true;
   }
@@ -206,9 +279,12 @@ export class AbilitySystem {
     this.scene.add(mesh);
     this.infinity = { active: true, time: 0, duration: 4.5, mesh };
     this.player.infinityShield = true;
+    this.player.rig.cast('Cast');
     this.audio.cast('infinity');
     this.fx.shockwave(this.player.position, 0x8fd4ff, 4, 0.5);
     this.fx.burst(this.player.focusPoint, 0xbfe6ff, 24, { speed: 5, size: 0.06, life: 0.6, gravity: 0 });
+    const light = this.acquireLight(0x7fc8ff, 18, 12);
+    if (light) light.position.copy(this.player.focusPoint);
     this.cam.addShake(0.12);
     this.ui.toast('INFINITY');
   }
@@ -246,8 +322,8 @@ export class AbilitySystem {
     ringB.rotation.set(Math.PI / 2.6, 0.5, 0);
     group.add(ringA, ringB);
 
-    const light = new THREE.PointLight(0x3f8fff, 26, 20, 2);
-    group.add(light);
+    const light = this.acquireLight(0x3f8fff, 26, 20);
+    if (light) light.position.copy(pos);
     this.scene.add(group);
 
     this.vortexes.push({
@@ -255,13 +331,14 @@ export class AbilitySystem {
       core,
       ringA,
       ringB,
-      light,
+      light: light ?? new THREE.PointLight(0x3f8fff, 0, 1),
       position: pos,
       time: 0,
       duration: 3.2,
       damageTimer: 0,
     });
 
+    this.player.rig.cast('Cast');
     this.audio.cast('blue');
     this.fx.shockwave(pos, 0x4aa8ff, 6, 0.6);
     this.cam.addShake(0.15);
@@ -273,6 +350,7 @@ export class AbilitySystem {
     const origin = this.player.position.clone().addScaledVector(this.forward, 3.5);
     origin.y = 1.2;
 
+    this.player.rig.cast('Cast');
     this.fx.explosion(origin, 0xff4a52, 6.5, 70);
     this.fx.burst(origin, 0xffb0a0, 30, { speed: 14, size: 0.1, life: 0.7, gravity: 1 });
     this.fx.shockwave(this.player.position, 0xff6a5a, 14, 0.8);
@@ -332,8 +410,8 @@ export class AbilitySystem {
     );
     group.add(orbitA, orbitB);
 
-    const light = new THREE.PointLight(0xa154ff, 30, 18, 2);
-    group.add(light);
+    const light = this.acquireLight(0xa154ff, 30, 18);
+    if (light) light.position.copy(start);
     this.scene.add(group);
 
     this.projectiles.push({
@@ -346,6 +424,7 @@ export class AbilitySystem {
       trailTimer: 0,
     });
 
+    this.player.rig.cast('CastUltimate');
     this.audio.cast('purple');
     this.cam.addShake(0.4);
     this.ui.flash('hit');
@@ -466,9 +545,11 @@ export class AbilitySystem {
       group.add(pillar);
     }
 
-    const light = new THREE.PointLight(0x9a4cff, 45, 34, 2);
-    light.position.y = 3;
-    group.add(light);
+    const light = this.acquireLight(0x9a4cff, 45, 34);
+    if (light) {
+      light.position.copy(center);
+      light.position.y = 3;
+    }
 
     for (let i = 0; i < 26; i++) {
       const p = new THREE.Vector3(rand(-radius, radius), rand(0.3, 7), rand(-radius, radius));
@@ -495,7 +576,7 @@ export class AbilitySystem {
       tick: 0,
     };
 
-    this.player.spendEnergy(0);
+    this.player.rig.cast('CastDomain');
     this.audio.cast('domain');
     this.cam.addShake(1.1);
     this.ui.flash('big');
@@ -511,6 +592,97 @@ export class AbilitySystem {
     this.domain = null;
     this.ui.setDomain(false);
     this.fx.shockwave(this.player.position, 0xb066ff, 12, 0.7);
+  }
+
+  /** Blink 9 m in the input direction, leaving a pulling rift behind. */
+  private activateFold(): void {
+    const dir = this.player.moveDirection(this.tmp);
+    if (dir.lengthSq() < 0.01) dir.copy(this.forward).setY(0);
+    dir.normalize();
+
+    const origin = this.player.position.clone();
+    const dest = origin.clone().addScaledVector(dir, 9);
+    dest.y = 0;
+    // Respect the arena bounds used by the player's own hard clamp.
+    const d = Math.hypot(dest.x, dest.z);
+    if (d > 32) {
+      dest.x = (dest.x / d) * 32;
+      dest.z = (dest.z / d) * 32;
+    }
+
+    this.fx.rift(origin.clone().setY(origin.y + 1.1), Math.atan2(dir.x, dir.z));
+    this.player.teleport(dest, 0.25);
+    this.fx.shockwave(dest, 0xd8fbff, 2.6, 0.35);
+    this.fx.burst(dest.clone().setY(1), 0xffffff, 10, { speed: 3, size: 0.05, life: 0.3, gravity: 0 });
+    this.rift = { position: origin, time: 0, duration: 0.6 };
+
+    this.audio.cast('fold');
+    this.cam.addShake(0.18);
+    this.ui.toast('SPACE FOLD');
+  }
+
+  /** Stasis field ahead: enemies inside are held and take extra damage. */
+  private activateMassLock(): void {
+    this.cam.forward(this.forward);
+    const pos = this.player.position.clone().addScaledVector(this.forward, 7);
+    pos.y = 0.4;
+    this.massLock = { position: pos, time: 0, duration: 2.5, radius: 7 };
+
+    this.fx.lattice(pos, 3.5);
+    this.fx.shockwave(pos, 0xc8b8ff, 7, 0.5);
+    this.player.rig.cast('Cast');
+    this.audio.cast('lock');
+    this.cam.addShake(0.25);
+    this.ui.toast('MASS LOCK');
+  }
+
+  /** Channeled heal over time; interrupted by a heavy hit. */
+  private activateRct(): void {
+    if (this.heal) return;
+    this.heal = { time: 0, duration: 3, healed: 0 };
+    this.player.startChannel();
+    this.player.rig.cast('Cast');
+    this.audio.cast('rct');
+    this.fx.healAura(this.player.position);
+    this.ui.toast('REVERSE CURSED TECHNIQUE');
+  }
+
+  private cancelHeal(interrupted: boolean): void {
+    if (!this.heal) return;
+    this.heal = null;
+    this.player.endChannel();
+    if (interrupted) this.ui.toast('RCT INTERRUPTED');
+  }
+
+  private activateShard(): void {
+    const group = new THREE.Group();
+    const mesh = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.16, 0),
+      new THREE.MeshBasicMaterial({ color: 0x6affd8, toneMapped: false }),
+    );
+    group.add(mesh);
+    const orbit = new THREE.Mesh(
+      new THREE.TorusGeometry(1.5, 0.008, 4, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0x6affd8,
+        transparent: true,
+        opacity: 0.2,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    orbit.rotation.x = -Math.PI / 2;
+    group.add(orbit);
+    this.scene.add(group);
+    this.shard = { mesh: group, orbit, time: 0, duration: 6, fireTimer: 0 };
+  }
+
+  private endShard(): void {
+    if (!this.shard) return;
+    this.scene.remove(this.shard.mesh);
+    this.disposeGroup(this.shard.mesh);
+    this.shard = null;
   }
 
   update(dt: number): void {
@@ -551,7 +723,7 @@ export class AbilitySystem {
       v.ringB.rotation.z -= dt * 0.9;
       const pulse = 1 + Math.sin(v.time * 7) * 0.06;
       v.core.scale.setScalar(pulse);
-      v.light.intensity = 22 + Math.sin(v.time * 9) * 8;
+      if (v.light.parent) v.light.intensity = 22 + Math.sin(v.time * 9) * 8;
 
       for (const enemy of this.enemies) {
         if (!enemy.alive) continue;
@@ -575,13 +747,14 @@ export class AbilitySystem {
       for (let n = 0; n < 3; n++) {
         const a = rand(0, Math.PI * 2);
         const r = rand(3.5, 7);
-        const p = v.position.clone().add(new THREE.Vector3(Math.cos(a) * r, rand(-2, 2), Math.sin(a) * r));
+        const p = this.tmp.set(v.position.x + Math.cos(a) * r, v.position.y + rand(-2, 2), v.position.z + Math.sin(a) * r);
         this.fx.spawn(p, 0x5aa8ff, { speed: 0.6, size: 0.06, life: 0.5, gravity: -1 });
       }
 
       if (v.time >= v.duration) {
         this.scene.remove(v.group);
         this.disposeGroup(v.group);
+        this.releaseLight(v.light.parent ? v.light : null);
         this.fx.burst(v.position, 0x4aa8ff, 20, { speed: 5, size: 0.08, life: 0.6 });
         this.vortexes.splice(i, 1);
       }
@@ -656,7 +829,7 @@ export class AbilitySystem {
         const a = rand(0, Math.PI * 2);
         const r = rand(2, 14);
         this.fx.spawn(
-          d.position.clone().add(new THREE.Vector3(Math.cos(a) * r, rand(0.2, 6), Math.sin(a) * r)),
+          this.tmp.set(d.position.x + Math.cos(a) * r, rand(0.2, 6), d.position.z + Math.sin(a) * r),
           0xb066ff,
           { speed: 0.3, size: 0.05, life: 1.1, gravity: -0.6 },
         );
@@ -664,6 +837,120 @@ export class AbilitySystem {
 
       if (d.time >= d.duration) this.endDomain();
     }
+
+    // Space Fold's collapsing rift pulls nearby enemies briefly.
+    if (this.rift) {
+      this.rift.time += dt;
+      for (const enemy of this.enemies) {
+        if (!enemy.alive) continue;
+        const dist = enemy.position.distanceTo(this.rift.position);
+        if (dist < 4) enemy.applyPull(this.rift.position, 3 * (1 - dist / 4), dt);
+      }
+      if (this.rift.time >= this.rift.duration) this.rift = null;
+    }
+
+    // Mass Lock field.
+    if (this.massLock) {
+      this.massLock.time += dt;
+      const m = this.massLock;
+      const pulse = 1 + Math.sin(m.time * 10) * 0.05;
+      for (const enemy of this.enemies) {
+        if (!enemy.alive) continue;
+        if (enemy.position.distanceTo(m.position) < m.radius) {
+          enemy.applyLock(Math.min(0.2, m.duration - m.time));
+          if (Math.random() < 0.12) this.fx.lockPillar(enemy.position, 0xe8e0ff);
+        }
+      }
+      if (Math.random() < 0.6) {
+        const a = rand(0, Math.PI * 2);
+        this.fx.spawn(
+          this.tmp.set(m.position.x + Math.cos(a) * m.radius * 0.85, rand(0.3, 2.5), m.position.z + Math.sin(a) * m.radius * 0.85),
+          0xc8b8ff,
+          { speed: 0.2, size: 0.05 * pulse, life: 0.4, gravity: 0 },
+        );
+      }
+      if (m.time >= m.duration) {
+        this.fx.shatter(m.position, m.radius);
+        this.audio.explosion();
+        this.massLock = null;
+      }
+    }
+
+    // Reverse Cursed Technique channel.
+    if (this.player.pendingInterrupt) {
+      this.player.pendingInterrupt = false;
+      this.cancelHeal(true);
+    }
+    if (this.heal) {
+      const h = this.heal;
+      h.time += dt;
+      const heal = Math.min(10 * dt, this.player.maxHp - this.player.hp);
+      if (heal > 0) {
+        this.player.hp += heal;
+        h.healed += heal;
+      }
+      if (Math.random() < 0.5) {
+        this.fx.spawn(
+          this.player.position.clone().add(new THREE.Vector3(rand(-0.5, 0.5), rand(0.1, 2), rand(-0.5, 0.5))),
+          0xffd36a,
+          { speed: 0.2, size: 0.05, life: 0.7, gravity: -2.5, up: 0.8 },
+        );
+      }
+      if (h.time >= h.duration) {
+        this.audio.heal();
+        this.fx.healAura(this.player.position);
+        this.cancelHeal(false);
+      }
+    }
+
+    if (this.shard) {
+      this.updateShard(dt);
+    }
+  }
+
+  private updateShard(dt: number): void {
+    const s = this.shard;
+    if (!s) return;
+    s.time += dt;
+    const a = s.time * 3;
+    const target = this.tmp.set(
+      this.player.position.x + Math.cos(a) * 1.5,
+      this.player.position.y + 1.3 + Math.sin(s.time * 2) * 0.2,
+      this.player.position.z + Math.sin(a) * 1.5,
+    );
+    s.mesh.position.copy(target);
+    s.orbit.position.copy(this.player.position).setY(this.player.position.y + 0.05);
+    s.orbit.rotation.z += dt * 0.6;
+
+    s.fireTimer -= dt;
+    if (s.fireTimer <= 0) {
+      s.fireTimer = 0.7;
+      let best: EnemyLike | null = null;
+      let bestDist = 22;
+      for (const enemy of this.enemies) {
+        if (!enemy.alive) continue;
+        const d = enemy.position.distanceTo(this.player.position);
+        if (d < bestDist) {
+          bestDist = d;
+          best = enemy;
+        }
+      }
+      if (best) {
+        const from = s.mesh.position.clone();
+        const to = best.focusPoint.clone();
+        this.fx.bolt(from, to, 0x6affd8);
+        best.takeDamage(8, this.player.position, 0, false);
+        best.stagger(0.12);
+        this.audio.hit(false, 'spear');
+      }
+    }
+
+    if (s.time >= s.duration) this.endShard();
+  }
+
+  /** Exposed so the game can start the orbital shard from a pickup or debug. */
+  summonShard(): void {
+    if (!this.shard) this.activateShard();
   }
 
   private disposeGroup(group: THREE.Group): void {
@@ -689,6 +976,10 @@ export class AbilitySystem {
     }
     this.projectiles = [];
     if (this.domain) this.endDomain();
+    this.massLock = null;
+    this.rift = null;
+    if (this.heal) this.cancelHeal(false);
+    this.endShard();
     for (const id of Object.keys(this.cooldowns) as AbilityId[]) this.cooldowns[id] = 0;
     this.ui.setDomain(false);
     this.ui.setCombo(0);

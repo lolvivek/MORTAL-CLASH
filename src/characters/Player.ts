@@ -96,6 +96,11 @@ export class Player {
   private staminaDelay = 0;
   private comboTimer = 0;
   private stepTimer = 0;
+  /** While channeling (RCT) the player walks slowly and cannot attack. */
+  private channeling = false;
+  private dodgeAwarded = false;
+  /** Set when a hit interrupted a channel; the ability system reads it. */
+  pendingInterrupt = false;
 
   private tmpDir = new THREE.Vector3();
   private tmpFwd = new THREE.Vector3();
@@ -189,10 +194,40 @@ export class Player {
     const i = WEAPON_ORDER.indexOf(this.weaponId);
     this.weaponId = WEAPON_ORDER[(i + 1) % WEAPON_ORDER.length];
     this.equipWeapon();
-    this.audio.ui();
+    this.audio.weaponSwitch(this.weaponId);
+    this.fx.burst(this.focusPoint, WEAPON_COLORS[this.weaponId], 10, { speed: 3, size: 0.05, life: 0.3, gravity: 0 });
     this.ui.toast(this.weapon.name);
     this.comboWindow = 0;
     this.attackIndex = 0;
+  }
+
+  /** Current intent direction (camera-relative), used by Space Fold. */
+  moveDirection(out: THREE.Vector3): THREE.Vector3 {
+    return out.copy(this.inputDir);
+  }
+
+  /** Blink to a position, keeping physics, camera and rig in sync. */
+  teleport(dest: THREE.Vector3, invuln = 0): void {
+    this.position.copy(dest);
+    this.velocity.set(0, 0, 0);
+    this.vy = 0;
+    this.invuln = Math.max(this.invuln, invuln);
+    this.body.setTranslation({ x: dest.x, y: dest.y + 0.9, z: dest.z }, true);
+    this.body.setNextKinematicTranslation({ x: dest.x, y: dest.y + 0.9, z: dest.z });
+    this.rig.root.position.copy(dest);
+    this.focusPoint.set(dest.x, dest.y + 1.4, dest.z);
+  }
+
+  startChannel(): void {
+    this.channeling = true;
+    this.attack = null;
+    this.charging = false;
+    this.chargeTime = 0;
+    this.blocking = false;
+  }
+
+  endChannel(): void {
+    this.channeling = false;
   }
 
   reset(spawn: THREE.Vector3, facingYaw = Math.PI): void {
@@ -209,6 +244,8 @@ export class Player {
     this.charging = false;
     this.chargeTime = 0;
     this.blocking = false;
+    this.channeling = false;
+    this.pendingInterrupt = false;
     this.invuln = 1.2;
     this.combo = 0;
     this.comboTimer = 0;
@@ -272,7 +309,7 @@ export class Player {
   }
 
   private tryLight(): void {
-    if (this.isDead || this.dodgeTime > 0) return;
+    if (this.isDead || this.dodgeTime > 0 || this.channeling) return;
     if (this.attack) {
       if (this.attackTime > this.attack.hitAt * 0.55) this.queuedLight = true;
       return;
@@ -338,6 +375,7 @@ export class Player {
     this.dodgeDir.normalize();
     this.dodgeTime = 0.34;
     this.invuln = 0.32;
+    this.dodgeAwarded = false;
     this.attack = null;
     this.charging = false;
     this.fx.burst(this.position, WEAPON_COLORS[this.weaponId], 12, {
@@ -346,7 +384,8 @@ export class Player {
       life: 0.4,
       gravity: 0,
     });
-    this.audio.swing();
+    this.fx.speedLines(this.position, this.dodgeDir, 0xbfe6ff);
+    this.audio.dodge();
   }
 
   private inputDir = new THREE.Vector3();
@@ -451,13 +490,13 @@ export class Player {
         this.vy = 8.4;
         this.grounded = false;
         this.jumpBuffer = 0;
-        this.audio.step();
+        this.audio.jump();
       } else if (this.airJumps > 0) {
         this.vy = 7.6;
         this.airJumps--;
         this.jumpBuffer = 0;
         this.fx.shockwave(this.position, 0x9fd8ff, 2, 0.3);
-        this.audio.swing();
+        this.audio.doubleJump();
       }
     }
 
@@ -512,10 +551,30 @@ export class Player {
     if (this.blocking) speed = 2.4;
     if (this.attack) speed = 1.2;
     if (this.charging) speed = 2;
+    if (this.channeling) speed = 2.4;
     if (!this.grounded) speed *= 0.75;
 
     if (this.dodgeTime > 0) {
       this.velocity.copy(this.dodgeDir).multiplyScalar(15.5);
+      // Perfect dodge: an enemy strike landed while we were invulnerable.
+      if (!this.dodgeAwarded && this.invuln > 0.1) {
+        let threatened = false;
+        for (const enemy of enemies) {
+          if (!enemy.alive) continue;
+          const dx = enemy.position.x - this.position.x;
+          const dz = enemy.position.z - this.position.z;
+          if (Math.hypot(dx, dz) < 3.8) {
+            threatened = true;
+            break;
+          }
+        }
+        if (threatened) {
+          this.dodgeAwarded = true;
+          this.energy = Math.min(this.maxEnergy, this.energy + 6);
+          this.fx.burst(this.position, 0xbfe6ff, 8, { speed: 3, size: 0.05, life: 0.35, gravity: 0 });
+          this.audio.parry();
+        }
+      }
     } else {
       const desiredX = this.inputDir.x * speed;
       const desiredZ = this.inputDir.z * speed;
@@ -615,7 +674,7 @@ export class Player {
 
   private landFx(): void {
     this.fx.burst(this.position, 0xb9a98a, 8, { speed: 2.4, size: 0.05, life: 0.35, gravity: 3 });
-    this.audio.step();
+    this.audio.land();
   }
 
   private performHit(step: AttackStep, enemies: EnemyLike[]): void {
@@ -642,7 +701,7 @@ export class Player {
       const killed = enemy.takeDamage(damage, this.position, step.knockback, step.heavy);
       this.fx.hitSpark(hitPoint, step.heavy ? 0xffb066 : color, step.heavy);
       this.fx.burst(hitPoint, 0xffe0a0, step.heavy ? 10 : 5, { speed: 5, size: 0.05, life: 0.3 });
-      this.audio.hit(step.heavy);
+      this.audio.hit(step.heavy, this.weaponId);
       this.cam.addShake((step.heavy ? 0.34 : 0.13) + weight * 0.16);
       this.combo++;
       this.comboTimer = 2.6;
@@ -688,7 +747,9 @@ export class Player {
       if (facingDot > 0.15) {
         if (this.blockTime < 0.24) {
           this.stamina = Math.max(0, this.stamina - 4);
-          this.audio.parry();
+          this.energy = Math.min(this.maxEnergy, this.energy + 8);
+          this.audio.parryPerfect();
+          this.fx.parryRing(this.focusPoint.clone(), 0xffffff);
           this.fx.hitSpark(this.focusPoint.clone(), 0xffffff, true);
           this.ui.flash('hit');
           this.ui.toast('PERFECT PARRY');
@@ -703,8 +764,9 @@ export class Player {
           this.staminaDelay = 0.8;
           const reduced = Math.max(1, Math.round(amount * 0.12));
           this.hp -= reduced;
+          this.fx.guardArc(this.position, this.facing, 0x9fbfff);
           this.fx.hitSpark(this.focusPoint.clone(), 0x9fbfff);
-          this.audio.hit(false);
+          this.audio.block();
           this.cam.addShake(0.2);
           this.hitStop.request(0.05);
           this.cam.addKick(this.tmpDir.subVectors(this.position, source).setY(0).normalize(), -0.8);
@@ -716,11 +778,18 @@ export class Player {
         this.blocking = false;
         this.staminaDelay = 1;
         this.hitTimer = 1;
+        this.audio.guardBreak();
+        this.cam.addShake(0.45);
         this.ui.toast('GUARD BROKEN');
       }
     }
 
     this.hp -= amount;
+    // A heavy blow interrupts a channeled technique.
+    if (heavy || amount >= 15) {
+      this.channeling = false;
+      this.pendingInterrupt = true;
+    }
     this.hitTimer = 1;
     this.hitStrength = heavy ? 1.35 : 1;
     this.hitDir.subVectors(this.position, source).setY(0);

@@ -5,15 +5,23 @@ import { PLAYER_NAME } from './identity';
 import { clamp } from '../utils/math';
 
 type ClipName =
-  | 'Idle' | 'Walk' | 'Punch' | 'Death'
+  | 'Idle' | 'Walk' | 'Run' | 'Punch' | 'Death'
   | 'AttackH' | 'AttackV' | 'AttackThrust' | 'AttackSpin' | 'AttackDual'
   | 'Block' | 'Hit' | 'Jump';
 
+/**
+ * Every clip the Blender fighter exports (tools/blender/make_fighter.py).
+ * `Run` is optional: if the GLB has no run cycle the walk clip is sped up.
+ */
 const KNOWN: ClipName[] = [
-  'Idle', 'Walk', 'Punch', 'Death',
+  'Idle', 'Walk', 'Run', 'Punch', 'Death',
   'AttackH', 'AttackV', 'AttackThrust', 'AttackSpin', 'AttackDual',
   'Block', 'Hit', 'Jump',
 ];
+
+/** Cinematic one-shots used by ability casts (only played if the GLB has them). */
+const CAST_CLIPS = ['Cast', 'CastUltimate', 'CastDomain'] as const;
+type CastClip = (typeof CAST_CLIPS)[number];
 
 /** Weapon held in a GLB hand: forward along +Z, slight downward tilt. */
 const GRIP = new THREE.Euler(Math.PI / 2 - 0.15, 0, -0.05);
@@ -30,9 +38,9 @@ export class FighterModel implements AnimatedCharacter {
   readonly displayName = PLAYER_NAME;
 
   private mixer: THREE.AnimationMixer | null = null;
-  private actions = new Map<ClipName, THREE.AnimationAction>();
+  private actions = new Map<ClipName | CastClip, THREE.AnimationAction>();
   private current: THREE.AnimationAction | null = null;
-  private currentName: ClipName | null = null;
+  private currentName: ClipName | CastClip | null = null;
 
   private handR: THREE.Object3D | null = null;
   private handL: THREE.Object3D | null = null;
@@ -60,10 +68,10 @@ export class FighterModel implements AnimatedCharacter {
 
         this.mixer = new THREE.AnimationMixer(model);
         for (const clip of gltf.animations) {
-          const name = clip.name as ClipName;
-          if (!KNOWN.includes(name)) continue;
+          const name = clip.name as ClipName | CastClip;
+          if (!KNOWN.includes(name as ClipName) && !CAST_CLIPS.includes(name as CastClip)) continue;
           const action = this.mixer.clipAction(clip);
-          if (name !== 'Idle' && name !== 'Walk' && name !== 'Block') {
+          if (name !== 'Idle' && name !== 'Walk' && name !== 'Run' && name !== 'Block') {
             action.setLoop(THREE.LoopOnce, 1);
             action.clampWhenFinished = true;
           }
@@ -117,7 +125,7 @@ export class FighterModel implements AnimatedCharacter {
     }
   }
 
-  private play(name: ClipName, fade = 0.12): void {
+  private play(name: ClipName | CastClip, fade = 0.12): void {
     const next = this.actions.get(name);
     if (!next || next === this.current) return;
     if (name !== 'Death' && this.deathLock) return;
@@ -129,6 +137,13 @@ export class FighterModel implements AnimatedCharacter {
     this.current = next;
     this.currentName = name;
     if (name === 'Death') this.deathLock = true;
+  }
+
+  /** Play a one-shot cast animation, then fall back to the normal state blend. */
+  cast(clip: 'Cast' | 'CastUltimate' | 'CastDomain'): boolean {
+    if (!this.actions.has(clip)) return false;
+    this.play(clip, 0.06);
+    return true;
   }
 
   private attackClip(pose: AnimState['attack']): ClipName {
@@ -166,9 +181,13 @@ export class FighterModel implements AnimatedCharacter {
     } else if (!s.grounded && this.actions.has('Jump')) {
       this.play('Jump', 0.15);
     } else if (s.move > 0.15) {
-      this.play('Walk');
-      const walk = this.actions.get('Walk');
-      if (walk && this.currentName === 'Walk') walk.timeScale = 0.7 + s.move * 1.4;
+      // Run clip when sprinting, else walk with a stride matched to speed.
+      const run = s.move > 0.8 && this.actions.has('Run');
+      this.play(run ? 'Run' : 'Walk');
+      const walk = this.actions.get(run ? 'Run' : 'Walk');
+      if (walk && (this.currentName === 'Walk' || this.currentName === 'Run')) {
+        walk.timeScale = run ? 0.9 + s.move * 0.5 : 0.7 + s.move * 1.4;
+      }
     } else {
       this.play('Idle');
     }
