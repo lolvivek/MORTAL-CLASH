@@ -23,9 +23,9 @@ const KNOWN: ClipName[] = [
 const CAST_CLIPS = ['Cast', 'CastUltimate', 'CastDomain'] as const;
 type CastClip = (typeof CAST_CLIPS)[number];
 
-/** Weapon held in a GLB hand: forward along +Z, slight downward tilt. */
-const GRIP = new THREE.Euler(Math.PI / 2 - 0.15, 0, -0.05);
-const GRIP_L = new THREE.Euler(Math.PI / 2 - 0.15, 0, 0.05);
+/** Weapon held in a GLB hand. Tuned by looking at the katana in the hand while idle. */
+const GRIP = new THREE.Euler(0.276, 0.01, 2.574);
+const GRIP_L = new THREE.Euler(0.276, -0.01, -2.574);
 
 /**
  * Character driven by the animated GLB built in tools/blender/make_fighter.py.
@@ -63,8 +63,6 @@ export class FighterModel implements AnimatedCharacter {
         // Weapon sockets on the hands (end of the forearm bones).
         this.handR = model.getObjectByName('forearm_r') ?? null;
         this.handL = model.getObjectByName('forearm_l') ?? null;
-        if (this.handR) this.handR.position.y -= 0.26;
-        if (this.handL) this.handL.position.y -= 0.26;
 
         this.mixer = new THREE.AnimationMixer(model);
         for (const clip of gltf.animations) {

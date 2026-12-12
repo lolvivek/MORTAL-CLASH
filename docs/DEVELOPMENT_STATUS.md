@@ -1,6 +1,6 @@
 # MORTAL CLASH — Development Status
 
-Last updated: 2026-12-12 · Version 1.0.6
+Last updated: 2026-12-12 · Version 1.0.7
 
 Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 
@@ -15,9 +15,13 @@ Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 | Sprint, jump, double jump, air control | COMPLETED | Jump logic runs in update; double jump uses air jump budget |
 | Dodge dash with i-frames | COMPLETED | Runtime path exercised; stamina cost applied |
 | Character rig + animation blending | COMPLETED | Idle, walk and attack poses observed in browser |
-| Standard hoodie rig for all characters | COMPLETED | Browser check: Vhalzor armor is rebound to the shared 62-joint skeleton; Hoodie and enemies render on the same rig |
+| Two playable appearances on the shared interface | COMPLETED | Browser check: Vhalzor renders on his own GLB rig and Hoodie on the Hoodie rig; both idle, attack and show damage numbers; enemies use the Hoodie rig with role palettes |
+| Heavy attack (hold right mouse) | COMPLETED | Charge builds and the heavy swing starts on release; the grounded flicker that dropped it is fixed |
+| Ground contact state | COMPLETED | 3 s sample at rest: no false `grounded` readings; jump still leaves the ground (vy 7.94) |
+| Slash effect visible from the game camera | COMPLETED | Arc now faces the camera; screenshotted in the arena |
+| Portrait / landscape interface | COMPLETED | Menu, HUD, pause and game-over screenshots at 390x844 and 844x390; portrait asks to rotate; touch controls render in landscape |
 | Playable character selection | COMPLETED | Main-menu selection entered the arena as Hoodie and updated the HUD; Vhalzor remains the default |
-| Weapon in hand on the hoodie rig | COMPLETED | Katana renders at hand size after cancelling the armature's 100x bone scale; swing pose inspected |
+| Weapon in hand | COMPLETED | All four weapons (katana, greatsword, dual, spear) attach at the hand bone on both characters; katana size fixed by cancelling the armature's 100x bone scale |
 | Motifect combat clips retargeted | NOT STARTED | 40 FBX/BVH clips in `viveks res/`; the hoodie's own clips drive the moves for now |
 | Vhalzor player model | COMPLETED | Browser check: Vhalzor GLB mesh renders on the shared 62-joint skeleton with no load or console errors |
 | Vhalzor back view | COMPLETED | Rendered in Blender from behind; helm covers the head and the cape joins without gaps |

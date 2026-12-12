@@ -11,7 +11,7 @@ export const PLAYER_CHARACTERS: Record<
   vhalzor: {
     displayName: 'VHALZOR',
     glyph: 'VZ',
-    description: 'Armoured lord · shared Hoodie skeleton',
+    description: 'Armoured lord · own armoured rig',
   },
   hoodie: {
     displayName: 'HOODIE',

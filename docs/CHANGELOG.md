@@ -2,6 +2,33 @@
 
 All meaningful changes to the web game are recorded here.
 
+## [1.0.7] — 2026-12-12
+
+### Fixed
+
+- Attack slash effect was invisible from the third-person camera: the arc plane
+  was edge-on. It is now a camera-facing arc tilted from horizontal (rotation
+  order `YZX`) in `src/effects/Effects.ts`.
+- `grounded` flickered at rest, which silently dropped heavy attacks released
+  on a bad frame and flickered the animation state. `Player` now keeps the last
+  grounded state for a short window while not moving up (also small coyote time).
+- The dev server could crash with `EBUSY` when a file in `viveks res/` was
+  locked (OneDrive). That folder is now excluded from Vite's file watcher.
+- Two brace errors in `src/style.css`: a stray `}` and an unterminated
+  `.menu-ornament` rule. The stylesheet now parses without warnings.
+- The character picker described Vhalzor as using the "shared Hoodie skeleton";
+  he uses his own armoured rig.
+
+### Verified in the browser
+
+- Jump, run, dodge, block, death, game-over screen and restart.
+- All four weapon grips sit on the hand bone; katana, greatsword, dual and spear
+  cycle with `X`.
+- Abilities Infinity and Blue cast; Domain correctly refuses without energy.
+- Damage numbers, Hoodie idle and attack, enemy line-up with weapons.
+- Menu, HUD, pause and the rotate-device overlay in portrait, and the touch
+  controls in landscape.
+
 ## [1.0.6] — 2026-12-12
 
 ### Added
@@ -12,10 +39,11 @@ All meaningful changes to the web game are recorded here.
 
 ### Changed
 
-- Vhalzor's armor, helm, glow and cape mesh is rebound at load time to the
-  standard Hoodie skeleton. Both playable appearances and all enemies now use
-  the same skeleton and Hoodie animation clips; the Vhalzor GLB's original
-  11-joint rig is not used at runtime.
+- Vhalzor is playable again with his own GLB rig (`FighterModel`); Hoodie uses
+  `HoodieModel`. Both implement the same `AnimatedCharacter` interface, so they
+  share the game's moves. Enemies use the Hoodie rig with role palettes. A
+  rebind of Vhalzor's mesh onto the Hoodie skeleton was tried and removed: it
+  was mathematically wrong.
 
 ## [1.0.5] — 2026-12-12
 

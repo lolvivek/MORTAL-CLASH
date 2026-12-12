@@ -148,6 +148,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: calc(24px + var(--safe-t)) calc(24px + var(--safe-r)) calc(24px + var(--safe-b)) calc(24px + var(--safe-l));
   background:
     radial-gradient(ellipse at 50% 30%, rgba(75, 48, 120, 0.28), transparent 60%),
@@ -172,18 +174,12 @@ body {
   max-width: 720px;
   width: 100%;
   text-align: center;
+  /* Centres like the flex container, but keeps the top reachable when the
+     content is taller than a short window. */
+  margin: auto;
 }
 
-.menu-ornament {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle at 50% 0%, rgba(217, 178, 106, 0.12), transparent 45%),
-    linear-gradient(90deg, transparent 49.9%, rgba(217, 178, 106, 0.08) 50%, transparent 50.1%);
-  background-size: 100% 100%, 220px 100%;
-  opacity: 0.8;
-}
+/* Short windows (laptop screens, landscape phones): shrink so the menu fits. */
 
 .title-eyebrow {
   font-size: 11px;
@@ -1107,4 +1103,58 @@ body.immersive #hud {
 @media (prefers-reduced-motion: reduce) {
   .dmg-text { animation-duration: 0.5s; }
   #flash.hit, #flash.big { animation-duration: 0.2s; }
+}
+
+/* Short windows (laptop screens, landscape phones): keep the menu on screen. */
+@media (max-height: 700px) {
+  .menu-inner {
+    gap: 14px;
+  }
+  .game-title {
+    font-size: clamp(34px, 8vh, 84px);
+  }
+  .title-eyebrow {
+    margin-bottom: 6px;
+  }
+  .title-rule {
+    margin: 8px auto 6px;
+  }
+  .menu-buttons {
+    gap: 8px;
+  }
+  .menu-foot {
+    display: none;
+  }
+}
+
+@media (max-height: 600px) {
+  .menu-inner {
+    gap: 12px;
+  }
+  .game-title {
+    font-size: clamp(28px, 9.5vh, 64px);
+  }
+  .title-eyebrow {
+    font-size: 9px;
+    margin-bottom: 0;
+  }
+  .title-rule {
+    margin: 5px auto 3px;
+  }
+  .title-sub {
+    font-size: 11px;
+  }
+  .menu-buttons {
+    gap: 6px;
+  }
+}
+
+.menu-ornament {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(217, 178, 106, 0.12), transparent 45%),
+    linear-gradient(90deg, transparent 49.9%, rgba(217, 178, 106, 0.08) 50%, transparent 50.1%);
+  background-size: 100% 100%, 220px 100%;
 }

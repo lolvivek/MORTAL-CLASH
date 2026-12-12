@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import RAPIER, { type World, type RigidBody, type Collider, type KinematicCharacterController } from '@dimforge/rapier3d-compat';
 import { HoodieModel } from './HoodieModel';
-import { PLAYER_PALETTE } from './CharacterRig';
+import { FighterModel } from './FighterModel';
+import { PLAYER_PALETTE, type AnimatedCharacter } from './CharacterRig';
 import {
   DEFAULT_PLAYER_CHARACTER,
   PLAYER_CHARACTERS,
   PLAYER_CHARACTER_IDS,
+  VHALZOR_MODEL,
   type PlayerCharacterId,
 } from './identity';
 import { buildWeapon, WEAPONS, type AttackStep, type WeaponDef, type WeaponId } from '../weapons/Weapons';
@@ -29,13 +31,16 @@ const WEAPON_COLORS: Record<WeaponId, number> = {
 
 export type DamageResult = 'hit' | 'blocked' | 'parried' | 'shielded' | 'none';
 
+/** A rig the player can wear: the shared character API plus a respawn reset. */
+type PlayableRig = AnimatedCharacter & { revive(): void };
+
 export class Player {
-  rig: HoodieModel;
+  rig: PlayableRig;
   readonly position = new THREE.Vector3(0, 0, 12);
   readonly velocity = new THREE.Vector3();
   readonly focusPoint = new THREE.Vector3(0, 1.2, 12);
 
-  private readonly rigs: Record<PlayerCharacterId, HoodieModel>;
+  private readonly rigs: Record<PlayerCharacterId, PlayableRig>;
   private characterId = DEFAULT_PLAYER_CHARACTER;
 
   maxHp = 120;
@@ -126,8 +131,10 @@ export class Player {
     this.cam = cam;
 
     this.rigs = {
-      vhalzor: new HoodieModel(PLAYER_PALETTE, { appearance: 'vhalzor' }),
-      hoodie: new HoodieModel(PLAYER_PALETTE, { appearance: 'hoodie' }),
+      // Vhalzor keeps his own skeleton and clips: rebinding his armour onto the
+      // hoodie skeleton distorted the mesh. Hoodie uses the standard rig.
+      vhalzor: new FighterModel(new URL(VHALZOR_MODEL, document.baseURI).href),
+      hoodie: new HoodieModel(PLAYER_PALETTE),
     };
     this.rig = this.rigs[this.characterId];
     for (const id of PLAYER_CHARACTER_IDS) {
@@ -617,7 +624,11 @@ export class Player {
     } else {
       this.airTime += dt;
     }
-    this.grounded = grounded;
+    // The controller reports "not grounded" on some frames while standing
+    // still. Keep the last grounded state for a short window while not moving
+    // up, so the animation and the heavy attack (which needs ground contact)
+    // do not drop on those frames. It also gives a small coyote time at ledges.
+    this.grounded = grounded || (this.vy <= 0 && this.airTime < 0.12);
 
     const t = this.body.translation();
     let nx = t.x + corrected.x;

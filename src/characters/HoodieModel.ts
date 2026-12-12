@@ -2,14 +2,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import type { AnimatedCharacter, AnimState, Palette } from './CharacterRig';
-import { VHALZOR_MODEL } from './identity';
 import { clamp } from '../utils/math';
 
 /**
  * The standard character rig: the humanoid skeleton from the Hoodie
- * character (public/assets/models/Hoodie.glb). Every character in the game
- * uses this skeleton and its clips. Vhalzor keeps his own armor mesh, rebound
- * from the original GLB's joints onto this skeleton at load time.
+ * character (public/assets/models/Hoodie.glb), driven by its own clips.
+ * Vhalzor uses his own GLB through FighterModel instead.
  */
 
 type ClipName =
@@ -34,32 +32,10 @@ const TINT: Record<string, keyof Palette> = {
 };
 
 export const HOODIE_URL = 'assets/models/Hoodie.glb';
-const VHALZOR_URL = VHALZOR_MODEL;
 
-export type HoodieAppearance = 'hoodie' | 'vhalzor';
-
-export interface HoodieModelOptions {
-  appearance?: HoodieAppearance;
-  hoodieUrl?: string;
-  vhalzorUrl?: string;
-}
-
-const VHALZOR_JOINT_MAP: Record<string, string> = {
-  hips: 'Hips',
-  spine: 'Chest',
-  head: 'Head',
-  upper_arm_l: 'UpperArm.L',
-  forearm_l: 'LowerArm.L',
-  upper_arm_r: 'UpperArm.R',
-  forearm_r: 'LowerArm.R',
-  thigh_l: 'UpperLeg.L',
-  shin_l: 'LowerLeg.L',
-  thigh_r: 'UpperLeg.R',
-  shin_r: 'LowerLeg.R',
-};
-
-/** How a weapon sits in the wrist bone. Tuned by looking at the katana in hand. */
-const GRIP = new THREE.Euler(0, 0, 0);
+/** How a weapon sits in the wrist bone. Tuned by looking at the katana in hand while idle. */
+const GRIP = new THREE.Euler(1.319, 0.841, 1.22);
+const GRIP_L = new THREE.Euler(1.319, -0.841, -1.22);
 
 interface LoadedModel {
   scene: THREE.Group;
@@ -106,31 +82,13 @@ export class HoodieModel implements AnimatedCharacter {
   private pendingWeapon: { group: THREE.Group; dual: boolean } | null = null;
   private deathLock = false;
 
-  constructor(palette: Palette, options: HoodieModelOptions = {}) {
-    const appearance = options.appearance ?? 'hoodie';
-    const hoodieUrl = new URL(options.hoodieUrl ?? HOODIE_URL, document.baseURI).href;
-    const vhalzorUrl = new URL(options.vhalzorUrl ?? VHALZOR_URL, document.baseURI).href;
-    const vhalzorLoad = appearance === 'vhalzor'
-      ? load(vhalzorUrl).catch((err: unknown) => {
-          console.warn('Vhalzor model failed to load; showing the standard Hoodie appearance', err);
-          return null;
-        })
-      : Promise.resolve(null);
+  constructor(palette: Palette) {
+    const hoodieUrl = new URL(HOODIE_URL, document.baseURI).href;
 
-    Promise.all([load(hoodieUrl), vhalzorLoad])
-      .then(([standardAsset, vhalzorAsset]) => {
+    load(hoodieUrl)
+      .then((standardAsset) => {
         const model = cloneSkeleton(standardAsset.scene) as THREE.Group;
-        const useVhalzor = appearance === 'vhalzor' && vhalzorAsset !== null;
         this.tint(model, palette);
-        model.updateMatrixWorld(true);
-
-        const standardMesh = this.firstSkinnedMesh(model);
-        if (!standardMesh) throw new Error('The standard Hoodie rig has no skinned mesh');
-
-        // Recalculate inverses while the standard rig is still in its own
-        // model space. This lets the actor root move without shifting the
-        // Vhalzor mesh away from its bind pose.
-        const sharedSkeleton = new THREE.Skeleton(standardMesh.skeleton.bones);
         model.traverse((o) => {
           if (o instanceof THREE.Mesh) {
             o.castShadow = true;
@@ -140,17 +98,6 @@ export class HoodieModel implements AnimatedCharacter {
           }
         });
         this.root.add(model);
-
-        if (useVhalzor && vhalzorAsset) {
-          try {
-            this.attachVhalzorMesh(vhalzorAsset.scene, sharedSkeleton);
-            model.traverse((object) => {
-              if (object instanceof THREE.SkinnedMesh) object.visible = false;
-            });
-          } catch (err) {
-            console.warn('Vhalzor mesh could not be rebound; showing the standard Hoodie appearance', err);
-          }
-        }
 
         // Weapon sockets: the wrist bones are the ends of the arms.
         // The glTF loader removes dots, so "Wrist.R" is stored as "WristR".
@@ -173,62 +120,6 @@ export class HoodieModel implements AnimatedCharacter {
         if (this.pendingWeapon) this.attach(this.pendingWeapon.group, this.pendingWeapon.dual);
       })
       .catch((err) => console.warn('Hoodie model failed to load', err));
-  }
-
-  private firstSkinnedMesh(root: THREE.Object3D): THREE.SkinnedMesh | null {
-    let result: THREE.SkinnedMesh | null = null;
-    root.traverse((object) => {
-      if (!result && object instanceof THREE.SkinnedMesh) result = object;
-    });
-    return result;
-  }
-
-  /** Rebind Vhalzor's segmented armor to the shared Hoodie skeleton. */
-  private attachVhalzorMesh(sourceRoot: THREE.Object3D, skeleton: THREE.Skeleton): void {
-    const source = this.firstSkinnedMesh(sourceRoot);
-    if (!source) throw new Error('Vhalzor.glb has no skinned mesh to rebind');
-
-    const normalizeBoneName = (name: string): string => name.replace(/\./g, '').toLowerCase();
-    const targetIndices = new Map<string, number>();
-    skeleton.bones.forEach((bone, index) => targetIndices.set(normalizeBoneName(bone.name), index));
-
-    const sourceJointMap = source.skeleton.bones.map((bone) => {
-      const targetName = VHALZOR_JOINT_MAP[bone.name];
-      if (!targetName) throw new Error(`No shared-rig mapping for Vhalzor joint "${bone.name}"`);
-      const targetIndex = targetIndices.get(normalizeBoneName(targetName));
-      if (targetIndex === undefined) throw new Error(`Shared Hoodie rig is missing "${targetName}"`);
-      return targetIndex;
-    });
-
-    const geometry = source.geometry.clone();
-    const sourceIndices = geometry.getAttribute('skinIndex');
-    const sourceWeights = geometry.getAttribute('skinWeight');
-    if (!sourceIndices || !sourceWeights) throw new Error('Vhalzor mesh is missing skin weights');
-
-    const remappedIndices = new Uint16Array(sourceIndices.count * 4);
-    for (let i = 0; i < sourceIndices.count; i++) {
-      const joints = [sourceIndices.getX(i), sourceIndices.getY(i), sourceIndices.getZ(i), sourceIndices.getW(i)];
-      const weights = [sourceWeights.getX(i), sourceWeights.getY(i), sourceWeights.getZ(i), sourceWeights.getW(i)];
-      for (let slot = 0; slot < 4; slot++) {
-        const mapped = sourceJointMap[joints[slot]];
-        if (weights[slot] > 0 && mapped === undefined) {
-          throw new Error(`Vhalzor vertex references unmapped joint ${joints[slot]}`);
-        }
-        remappedIndices[i * 4 + slot] = mapped ?? 0;
-      }
-    }
-    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(remappedIndices, 4));
-
-    const material = Array.isArray(source.material)
-      ? source.material.map((entry) => entry.clone())
-      : source.material.clone();
-    const rebound = new THREE.SkinnedMesh(geometry, material);
-    rebound.name = 'VhalzorOnHoodieRig';
-    rebound.castShadow = true;
-    rebound.receiveShadow = false;
-    rebound.frustumCulled = false;
-    rebound.bind(skeleton, new THREE.Matrix4());
-    this.root.add(rebound);
   }
 
   /** Give each instance its own materials, then recolour them. */
@@ -287,6 +178,7 @@ export class HoodieModel implements AnimatedCharacter {
       const second = weapon.clone(true);
       second.userData.isWeapon = true;
       this.handL.add(second);
+      second.rotation.copy(GRIP_L);
     }
   }
 
