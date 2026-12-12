@@ -213,6 +213,11 @@ export class HoodieModel implements AnimatedCharacter {
     }
   }
 
+  /** No cast clips on this rig; the ability still plays its effect. */
+  cast(_clip: 'Cast' | 'CastUltimate' | 'CastDomain'): boolean {
+    return false;
+  }
+
   update(dt: number, s: AnimState): void {
     if (!this.mixer) return;
 

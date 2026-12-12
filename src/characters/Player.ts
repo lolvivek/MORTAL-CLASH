@@ -32,7 +32,10 @@ const WEAPON_COLORS: Record<WeaponId, number> = {
 export type DamageResult = 'hit' | 'blocked' | 'parried' | 'shielded' | 'none';
 
 /** A rig the player can wear: the shared character API plus a respawn reset. */
-type PlayableRig = AnimatedCharacter & { revive(): void };
+type PlayableRig = AnimatedCharacter & {
+  revive(): void;
+  cast(clip: 'Cast' | 'CastUltimate' | 'CastDomain'): boolean;
+};
 
 export class Player {
   rig: PlayableRig;
