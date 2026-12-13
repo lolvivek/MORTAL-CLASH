@@ -6,6 +6,8 @@ import {
   isPlayerCharacterId,
   type PlayerCharacterId,
 } from '../characters/identity';
+import { getCharacterPreviewUrl, getWeaponPreviewUrl } from '../rendering/ModelPreview';
+import type { WeaponId } from '../weapons/Weapons';
 
 export interface UICallbacks {
   onPlay: () => void;
@@ -251,18 +253,40 @@ export class UI {
     if (el) el.style.width = `${Math.max(0, Math.min(1, ratio)) * 100}%`;
   }
 
-  setWeapon(name: string, glyph: string): void {
+  setWeapon(name: string, glyph: string, id?: WeaponId): void {
     const n = this.el('weapon-name');
     if (n) n.textContent = name;
     const g = this.el('weapon-glyph');
     if (g) g.textContent = glyph;
+
+    const img = this.el('weapon-icon-img') as HTMLImageElement | null;
+    const preview = id ? getWeaponPreviewUrl(id) : undefined;
+    if (img && preview) {
+      img.src = preview;
+      img.classList.remove('hidden');
+      g?.classList.add('hidden');
+    } else {
+      img?.classList.add('hidden');
+      g?.classList.remove('hidden');
+    }
   }
 
-  setPlayerCharacter(displayName: string, glyph: string): void {
+  setPlayerCharacter(displayName: string, glyph: string, id?: PlayerCharacterId): void {
     const name = this.el('player-name');
     if (name) name.textContent = displayName;
     const portrait = this.el('player-glyph');
     if (portrait) portrait.textContent = glyph;
+
+    const img = this.el('player-portrait-img') as HTMLImageElement | null;
+    const preview = id ? getCharacterPreviewUrl(id) : undefined;
+    if (img && preview) {
+      img.src = preview;
+      img.classList.remove('hidden');
+      portrait?.classList.add('hidden');
+    } else {
+      img?.classList.add('hidden');
+      portrait?.classList.remove('hidden');
+    }
   }
 
   private updateCharacterDescription(id: PlayerCharacterId): void {

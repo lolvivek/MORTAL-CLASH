@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MODEL_PATHS, cloneCachedGLB, cloneGLBAsync } from '../rendering/AssetLoader';
 
 export type WeaponId = 'katana' | 'greatsword' | 'dual' | 'spear';
 export type AttackPose = 'horizontal' | 'vertical' | 'thrust' | 'spin' | 'dual';
@@ -122,142 +123,36 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
 };
 
-const steel = (): THREE.MeshStandardMaterial =>
-  new THREE.MeshStandardMaterial({ color: 0xcfd8e6, metalness: 0.95, roughness: 0.24, flatShading: true });
-const darkMetal = (): THREE.MeshStandardMaterial =>
-  new THREE.MeshStandardMaterial({ color: 0x3d3a48, metalness: 0.85, roughness: 0.42, flatShading: true });
-const leather = (): THREE.MeshStandardMaterial =>
-  new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: 0.85, metalness: 0.05, flatShading: true });
-const gold = (): THREE.MeshStandardMaterial =>
-  new THREE.MeshStandardMaterial({ color: 0xd9b26a, metalness: 0.9, roughness: 0.3, flatShading: true });
-const glow = (color: number): THREE.MeshStandardMaterial =>
-  new THREE.MeshStandardMaterial({
-    color,
-    emissive: color,
-    emissiveIntensity: 1.4,
-    metalness: 0.4,
-    roughness: 0.3,
-    flatShading: true,
-  });
-
-function shadow(m: THREE.Mesh): THREE.Mesh {
-  m.castShadow = true;
-  m.receiveShadow = false;
-  return m;
-}
-
-function makeBlade(length: number, width: number, thickness: number, edgeColor: number): THREE.Group {
-  const g = new THREE.Group();
-  const bladeMat = steel();
-
-  const blade = shadow(new THREE.Mesh(new THREE.BoxGeometry(width, length, thickness), bladeMat));
-  blade.position.y = length / 2 + 0.13;
-  g.add(blade);
-
-  const tip = shadow(new THREE.Mesh(new THREE.ConeGeometry(width * 0.71, width * 1.6, 4), bladeMat));
-  tip.position.y = length + 0.13 + width * 0.8;
-  tip.rotation.y = Math.PI / 4;
-  g.add(tip);
-
-  const edge = new THREE.Mesh(
-    new THREE.BoxGeometry(width * 0.18, length * 0.92, thickness * 0.62),
-    glow(edgeColor),
-  );
-  edge.position.set(width * 0.34, length / 2 + 0.13, 0);
-  g.add(edge);
-
-  const guard = shadow(new THREE.Mesh(new THREE.CylinderGeometry(width * 1.15, width * 1.15, 0.04, 8), darkMetal()));
-  guard.position.y = 0.12;
-  g.add(guard);
-
-  const grip = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.24, 6), leather()));
-  grip.position.y = -0.01;
-  g.add(grip);
-
-  const pommel = shadow(new THREE.Mesh(new THREE.IcosahedronGeometry(0.045, 0), gold()));
-  pommel.position.y = -0.15;
-  g.add(pommel);
-
-  return g;
-}
-
-function makeKatana(): THREE.Group {
-  const g = makeBlade(1.02, 0.052, 0.014, 0x7fd4ff);
-  const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 4, 8), gold());
-  wrap.rotation.x = Math.PI / 2;
-  wrap.position.y = 0.02;
-  g.add(wrap);
-  g.rotation.z = 0.02;
-  return g;
-}
-
-function makeGreatsword(): THREE.Group {
-  const g = makeBlade(1.38, 0.16, 0.035, 0xffb066);
-  g.scale.setScalar(1.12);
-  const cross = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.055, 0.07), darkMetal()));
-  cross.position.y = 0.11;
-  g.add(cross);
-  for (const side of [-1, 1]) {
-    const rune = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.34, 0.045), glow(0xff9a3c));
-    rune.position.set(side * 0.075, 0.62, 0);
-    g.add(rune);
-  }
-  return g;
-}
-
-function makeDualBlade(): THREE.Group {
-  const g = makeBlade(0.6, 0.044, 0.012, 0x9fe4ff);
-  g.scale.setScalar(0.96);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 4, 10), gold());
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.11;
-  g.add(ring);
-  return g;
-}
-
-function makeSpear(): THREE.Group {
-  const g = new THREE.Group();
-  const shaftMat = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.8, flatShading: true });
-  const shaft = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 2.15, 6), shaftMat));
-  shaft.position.y = 0.55;
-  g.add(shaft);
-
-  const collar = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.09, 6), gold()));
-  collar.position.y = 1.55;
-  g.add(collar);
-
-  const spearHead = shadow(new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.46, 4), steel()));
-  spearHead.position.y = 1.83;
-  spearHead.rotation.y = Math.PI / 4;
-  g.add(spearHead);
-
-  const bladeGlow = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.3, 4), glow(0xb066ff));
-  bladeGlow.position.y = 1.86;
-  g.add(bladeGlow);
-
-  const tassel = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 0), new THREE.MeshStandardMaterial({ color: 0xb03040, roughness: 0.9, flatShading: true }));
-  tassel.position.set(0, 1.5, 0.02);
-  tassel.scale.set(1, 1.8, 1);
-  g.add(tassel);
-
-  return g;
-}
-
 export interface BuiltWeapon {
   group: THREE.Group;
   dual: boolean;
 }
 
+const WEAPON_SCALE: Record<WeaponId, number> = {
+  katana: 1.0,
+  greatsword: 1.08,
+  dual: 0.96,
+  spear: 1.0,
+};
+
 export function buildWeapon(id: WeaponId): BuiltWeapon {
-  switch (id) {
-    case 'greatsword':
-      return { group: makeGreatsword(), dual: false };
-    case 'dual':
-      return { group: makeDualBlade(), dual: true };
-    case 'spear':
-      return { group: makeSpear(), dual: false };
-    case 'katana':
-    default:
-      return { group: makeKatana(), dual: false };
+  const group = new THREE.Group();
+  group.name = `weapon-${id}`;
+  const path = MODEL_PATHS.weapons[id];
+  const scale = WEAPON_SCALE[id];
+
+  const cached = cloneCachedGLB(path, { castShadow: true, receiveShadow: false });
+  if (cached) {
+    cached.scale.setScalar(scale);
+    group.add(cached);
+  } else {
+    void cloneGLBAsync(path, { castShadow: true, receiveShadow: false })
+      .then((model) => {
+        model.scale.setScalar(scale);
+        group.add(model);
+      })
+      .catch((err) => console.warn(`Weapon GLB failed to load (${path})`, err));
   }
+
+  return { group, dual: id === 'dual' };
 }

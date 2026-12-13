@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { SceneManager } from '../rendering/SceneManager';
+import { MODEL_PATHS, cloneCachedGLB, preloadAllGameModels } from '../rendering/AssetLoader';
+import { generateModelPreviews } from '../rendering/ModelPreview';
 import { Arena } from '../maps/Arena';
 import { Physics } from '../physics/Physics';
 import { Effects } from '../effects/Effects';
@@ -31,6 +33,7 @@ export class Game {
   private abilities!: AbilitySystem;
   private enemies: Enemy[] = [];
   private hitStop = new HitStop();
+  private lockReticle: THREE.Group | null = null;
 
   private mode: Mode = 'menu';
   private clock = new THREE.Clock();
@@ -54,7 +57,8 @@ export class Game {
   }
 
   async init(): Promise<void> {
-    await this.physics.init();
+    await Promise.all([this.physics.init(), preloadAllGameModels()]);
+    await generateModelPreviews();
 
     const root = document.getElementById('game-root');
     if (!root) throw new Error('Missing #game-root');
@@ -63,9 +67,16 @@ export class Game {
     this.arena = new Arena();
     this.arena.addTo(this.sceneMgr.scene);
     this.arena.addCollidersTo(this.physics);
+    this.arena.setMenuShowcase(true);
 
     this.fx = new Effects();
     this.sceneMgr.scene.add(this.fx.group);
+
+    this.lockReticle = cloneCachedGLB(MODEL_PATHS.props.lockReticle, { castShadow: false, receiveShadow: false });
+    if (this.lockReticle) {
+      this.lockReticle.visible = false;
+      this.sceneMgr.scene.add(this.lockReticle);
+    }
 
     this.cam = new ThirdPersonCamera(this.sceneMgr.camera);
     this.cam.setOccluders(this.arena.occluders);
@@ -83,6 +94,7 @@ export class Game {
     );
 
     this.spawnEnemies();
+    this.player.refreshHudIcons();
 
     this.abilities = new AbilitySystem(
       this.player,
@@ -224,6 +236,8 @@ export class Game {
   private startRun(): void {
     this.ui.hideGameOver();
     this.mode = 'playing';
+    this.arena.setMenuShowcase(false);
+    if (this.lockReticle) this.lockReticle.visible = false;
     this.deathDelay = 0;
     this.lockedEnemy = null;
     this.cam.clearLock();
@@ -289,6 +303,8 @@ export class Game {
 
   private quitToMenu(): void {
     this.mode = 'menu';
+    this.arena.setMenuShowcase(true);
+    if (this.lockReticle) this.lockReticle.visible = false;
     this.portraitPaused = false;
     this.input.setEnabled(false);
     this.player.infinityShield = false;
@@ -353,17 +369,27 @@ export class Game {
       Math.hypot(this.player.velocity.x, this.player.velocity.z) > 4.5;
     this.cam.update(dt, this.player.position, sprinting);
 
-    // Lock-on camera follows the target.
+    // Lock-on camera and 3D world-space reticle follow the target.
     if (this.lockedEnemy) {
       if (!this.lockedEnemy.alive || this.lockedEnemy.position.distanceTo(this.player.position) > 34) {
         this.lockedEnemy = null;
         this.cam.clearLock();
         this.ui.setTarget(null);
+        if (this.lockReticle) this.lockReticle.visible = false;
       } else {
         this.cam.lockTarget = this.lockedEnemy.focusPoint;
         this.cam.locked = true;
         this.ui.setTarget(this.lockedEnemy.name, this.lockedEnemy.hp / this.lockedEnemy.maxHp);
+        if (this.lockReticle) {
+          this.lockReticle.visible = true;
+          this.lockReticle.position.copy(this.lockedEnemy.focusPoint);
+          this.lockReticle.rotation.y = this.elapsed * 2.2;
+          const pulse = 1 + Math.sin(this.elapsed * 6) * 0.08;
+          this.lockReticle.scale.setScalar(pulse);
+        }
       }
+    } else if (this.lockReticle) {
+      this.lockReticle.visible = false;
     }
 
     this.ui.setBars(this.player.hp, this.player.maxHp, this.player.stamina, this.player.energy);
@@ -382,11 +408,16 @@ export class Game {
     this.elapsed += dt;
     this.arena.update(dt, this.menuTime);
     this.fx.update(dt);
+    // Stand the active 3D fighter on the center showcase pedestal.
+    this.player.updateShowcase(dt, new THREE.Vector3(0, 0.48, 0), Math.sin(this.menuTime * 0.35) * 0.28);
     const c = this.sceneMgr.camera;
-    const a = this.menuTime * 0.07;
-    const radius = 25;
-    c.position.set(Math.cos(a) * radius, 9 + Math.sin(a * 0.8) * 1.5, Math.sin(a) * radius);
-    c.lookAt(0, 3.5, 0);
+    const wide = c.aspect >= 1.15;
+    const sway = Math.sin(this.menuTime * 0.22) * 0.32;
+    const radius = wide ? 5.6 : 6.4;
+    c.position.set(Math.sin(sway) * radius, 2.25 + Math.sin(this.menuTime * 0.5) * 0.14, Math.cos(sway) * radius);
+    // Offset the look-at slightly left on wide screens so the 3D fighter appears
+    // unobstructed on the right while the menu sits on the left.
+    c.lookAt(wide ? -1.25 : 0, 1.45, 0);
   }
 
   private measure(rawDt: number): void {

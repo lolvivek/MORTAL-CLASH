@@ -190,13 +190,18 @@ export class Player {
 
   private setCharacterDisplay(): void {
     const character = PLAYER_CHARACTERS[this.characterId];
-    this.ui.setPlayerCharacter(character.displayName, character.glyph);
+    this.ui.setPlayerCharacter(character.displayName, character.glyph, this.characterId);
   }
 
   private equipWeapon(): void {
     const built = buildWeapon(this.weaponId);
     this.rig.equip(built.group, built.dual);
-    this.ui.setWeapon(this.weapon.name, this.weapon.glyph);
+    this.ui.setWeapon(this.weapon.name, this.weapon.glyph, this.weaponId);
+  }
+
+  refreshHudIcons(): void {
+    this.setCharacterDisplay();
+    this.ui.setWeapon(this.weapon.name, this.weapon.glyph, this.weaponId);
   }
 
   cycleWeapon(): void {
@@ -681,9 +686,26 @@ export class Player {
       charge: this.charging ? clamp(this.chargeTime / 0.9, 0, 1) : 0,
     });
 
-    this.ui.showInteract(
-      Math.hypot(this.position.x - this.arena.shrinePosition.x, this.position.z - this.arena.shrinePosition.z) < 3.2,
-    );
+    const nearShrine = Math.hypot(this.position.x - this.arena.shrinePosition.x, this.position.z - this.arena.shrinePosition.z) < 3.2;
+    this.arena.setShrinePromptActive(nearShrine);
+    this.ui.showInteract(nearShrine);
+  }
+
+  /** Place and animate the active fighter on the main-menu 3D showcase pedestal. */
+  updateShowcase(dt: number, pos: THREE.Vector3, facingYaw: number): void {
+    this.rig.root.visible = true;
+    this.rig.root.position.copy(pos);
+    this.rig.setFacing(facingYaw);
+    this.rig.update(dt, {
+      move: 0,
+      grounded: true,
+      vy: 0,
+      attack: null,
+      block: 0,
+      hit: 0,
+      dead: 0,
+      charge: 0,
+    });
   }
 
   private landFx(): void {

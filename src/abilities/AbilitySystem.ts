@@ -6,6 +6,7 @@ import type { AudioSystem } from '../audio/AudioSystem';
 import type { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
 import type { UI, AbilityDisplay } from '../ui/UI';
 import { settings } from '../core/Settings';
+import { MODEL_PATHS, cloneCachedGLB } from '../rendering/AssetLoader';
 import { clamp, rand } from '../utils/math';
 
 export type AbilityId =
@@ -68,6 +69,7 @@ interface MassLock {
   time: number;
   duration: number;
   radius: number;
+  cage: THREE.Group | null;
 }
 
 interface Rift {
@@ -527,22 +529,14 @@ export class AbilitySystem {
     glowDisc.position.y = 0.05;
     group.add(glowDisc);
 
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const pillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.5, 7, 6, 1, true),
-        new THREE.MeshBasicMaterial({
-          color: 0xb066ff,
-          transparent: true,
-          opacity: 0.28,
-          side: THREE.DoubleSide,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          toneMapped: false,
-        }),
-      );
-      pillar.position.set(Math.cos(a) * (radius - 0.6), 3.5, Math.sin(a) * (radius - 0.6));
-      group.add(pillar);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const gate = cloneCachedGLB(MODEL_PATHS.props.domainGate, { castShadow: true, receiveShadow: false });
+      if (gate) {
+        gate.position.set(Math.cos(a) * (radius - 0.5), 0, Math.sin(a) * (radius - 0.5));
+        gate.rotation.y = -a + Math.PI / 2;
+        group.add(gate);
+      }
     }
 
     const light = this.acquireLight(0x9a4cff, 45, 34);
@@ -626,7 +620,16 @@ export class AbilitySystem {
     this.cam.forward(this.forward);
     const pos = this.player.position.clone().addScaledVector(this.forward, 7);
     pos.y = 0.4;
-    this.massLock = { position: pos, time: 0, duration: 2.5, radius: 7 };
+    if (this.massLock?.cage) {
+      this.scene.remove(this.massLock.cage);
+      this.disposeGroup(this.massLock.cage);
+    }
+    const cage = cloneCachedGLB(MODEL_PATHS.props.stasisCage, { castShadow: false, receiveShadow: false });
+    if (cage) {
+      cage.position.set(pos.x, 0, pos.z);
+      this.scene.add(cage);
+    }
+    this.massLock = { position: pos, time: 0, duration: 2.5, radius: 7, cage };
 
     this.fx.lattice(pos, 3.5);
     this.fx.shockwave(pos, 0xc8b8ff, 7, 0.5);
@@ -854,6 +857,10 @@ export class AbilitySystem {
       this.massLock.time += dt;
       const m = this.massLock;
       const pulse = 1 + Math.sin(m.time * 10) * 0.05;
+      if (m.cage) {
+        m.cage.rotation.y += dt * 0.45;
+        m.cage.scale.setScalar(pulse);
+      }
       for (const enemy of this.enemies) {
         if (!enemy.alive) continue;
         if (enemy.position.distanceTo(m.position) < m.radius) {
@@ -870,6 +877,10 @@ export class AbilitySystem {
         );
       }
       if (m.time >= m.duration) {
+        if (m.cage) {
+          this.scene.remove(m.cage);
+          this.disposeGroup(m.cage);
+        }
         this.fx.shatter(m.position, m.radius);
         this.audio.explosion();
         this.massLock = null;
@@ -976,6 +987,10 @@ export class AbilitySystem {
     }
     this.projectiles = [];
     if (this.domain) this.endDomain();
+    if (this.massLock?.cage) {
+      this.scene.remove(this.massLock.cage);
+      this.disposeGroup(this.massLock.cage);
+    }
     this.massLock = null;
     this.rift = null;
     if (this.heal) this.cancelHeal(false);

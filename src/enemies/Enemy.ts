@@ -11,6 +11,7 @@ import type { AudioSystem } from '../audio/AudioSystem';
 import type { UI } from '../ui/UI';
 import type { Player } from '../characters/Player';
 import type { EnemyLike } from '../combat/types';
+import { MODEL_PATHS, cloneCachedGLB, cloneGLBAsync } from '../rendering/AssetLoader';
 import { clamp, dampAngle } from '../utils/math';
 
 export interface EnemyOptions {
@@ -85,14 +86,19 @@ export class Enemy implements EnemyLike {
       const weapon = buildWeapon(opts.weapon ?? 'katana');
       this.rig.equip(weapon.group, false);
     } else {
-      // Training dummy: target post behind the wooden body.
-      const post = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.1, 1.2, 6),
-        new THREE.MeshStandardMaterial({ color: 0x4a3624, roughness: 0.95, flatShading: true }),
-      );
-      post.position.y = 0.55;
-      post.castShadow = true;
-      this.rig.root.add(post);
+      // Training dummy: sculpted 3D wooden/iron cross-post behind the dummy body.
+      const attachPost = (post: THREE.Group): void => {
+        post.position.set(0, 0, -0.25);
+        this.rig.root.add(post);
+      };
+      const cachedPost = cloneCachedGLB(MODEL_PATHS.arena.trainingDummyPost, { castShadow: true, receiveShadow: true });
+      if (cachedPost) {
+        attachPost(cachedPost);
+      } else {
+        void cloneGLBAsync(MODEL_PATHS.arena.trainingDummyPost, { castShadow: true, receiveShadow: true })
+          .then(attachPost)
+          .catch((err) => console.warn('Dummy post GLB failed to load', err));
+      }
     }
   }
 

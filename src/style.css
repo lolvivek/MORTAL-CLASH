@@ -74,9 +74,7 @@ body {
   z-index: 6;
   opacity: 0;
   transition: opacity 0.6s ease;
-  background:
-    radial-gradient(circle at 50% 45%, rgba(96, 34, 160, 0.18), rgba(20, 6, 36, 0.72) 70%),
-    repeating-linear-gradient(0deg, rgba(180, 120, 255, 0.05) 0 2px, transparent 2px 6px);
+  background: radial-gradient(circle at 50% 45%, transparent 52%, rgba(28, 8, 52, 0.42) 100%);
   mix-blend-mode: screen;
 }
 #domain-overlay.active {
@@ -159,9 +157,27 @@ body {
 
 #menu {
   background:
-    radial-gradient(ellipse at 50% 18%, rgba(120, 80, 190, 0.22), transparent 55%),
-    radial-gradient(ellipse at 50% 100%, rgba(180, 120, 60, 0.14), transparent 60%),
-    linear-gradient(180deg, rgba(7, 5, 13, 0.86), rgba(4, 3, 9, 0.94));
+    radial-gradient(ellipse at 72% 48%, transparent 22%, rgba(6, 4, 12, 0.56) 76%),
+    linear-gradient(90deg, rgba(7, 5, 13, 0.72) 0%, rgba(7, 5, 13, 0.36) 46%, transparent 78%);
+  backdrop-filter: none;
+}
+
+@media (min-width: 900px) and (min-height: 540px) {
+  #menu {
+    justify-content: flex-start;
+  }
+  #menu .menu-inner {
+    margin: auto 0 auto clamp(32px, 6vw, 96px);
+    align-items: flex-start;
+    text-align: left;
+    max-width: 460px;
+  }
+  #menu .title-rule {
+    margin: 18px 0 12px;
+  }
+  #menu .menu-foot {
+    justify-content: flex-start;
+  }
 }
 
 .menu-inner {
@@ -343,18 +359,18 @@ body {
   border-radius: 50%;
 }
 
-.menu-corner {
-  position: fixed;
-  width: 68px;
-  height: 68px;
-  border: 1px solid rgba(217, 178, 106, 0.28);
-  pointer-events: none;
-  z-index: 1;
+/* 3D live portrait / weapon renders */
+.portrait-img,
+.weapon-icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
-.menu-corner.tl { top: 22px; left: 22px; border-right: 0; border-bottom: 0; }
-.menu-corner.tr { top: 22px; right: 22px; border-left: 0; border-bottom: 0; }
-.menu-corner.bl { bottom: 22px; left: 22px; border-right: 0; border-top: 0; }
-.menu-corner.br { bottom: 22px; right: 22px; border-left: 0; border-top: 0; }
+.weapon-icon-img {
+  object-fit: contain;
+  padding: 2px;
+}
 
 .panel {
   width: min(560px, 100%);
@@ -972,7 +988,9 @@ kbd {
   .ability-glyph { font-size: 18px; }
   .ability-name { font-size: 6px; }
   .hint-line { display: none; }
-  .hud-bottom-left .weapon-card { padding: 6px; }
+  .hud-bottom-left { bottom: calc(92px + var(--safe-b)); }
+  .hud-bottom-left .weapon-card { padding: 5px 8px 5px 5px; gap: 7px; }
+  .hud-bottom-left .weapon-key { display: none; }
   .weapon-name { font-size: 11px; }
   .weapon-icon { width: 30px; height: 30px; font-size: 16px; }
   .weapon-meta .weapon-label { display: none; }
@@ -1149,12 +1167,4 @@ body.immersive #hud {
   }
 }
 
-.menu-ornament {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle at 50% 0%, rgba(217, 178, 106, 0.12), transparent 45%),
-    linear-gradient(90deg, transparent 49.9%, rgba(217, 178, 106, 0.08) 50%, transparent 50.1%);
-  background-size: 100% 100%, 220px 100%;
-}
+/* end of style.css */

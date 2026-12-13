@@ -25,6 +25,7 @@
     <div id="hud" class="hidden">
       <div class="hud-top-left">
         <div class="portrait">
+          <img id="player-portrait-img" class="portrait-img hidden" alt="" />
           <div class="portrait-glyph" id="player-glyph">VH</div>
         </div>
         <div class="vitals">
@@ -52,7 +53,10 @@
 
       <div class="hud-bottom-left">
         <div class="weapon-card">
-          <div class="weapon-icon" id="weapon-glyph">刀</div>
+          <div class="weapon-icon">
+            <img id="weapon-icon-img" class="weapon-icon-img hidden" alt="" />
+            <span id="weapon-glyph">刀</span>
+          </div>
           <div class="weapon-meta">
             <div class="weapon-label">EQUIPPED</div>
             <div class="weapon-name" id="weapon-name">KATANA</div>
@@ -138,7 +142,6 @@
 
     <!-- ============ MAIN MENU ============ -->
     <div id="menu" class="screen">
-      <div class="menu-ornament"></div>
       <div class="menu-inner">
         <div class="title-block">
           <div class="title-eyebrow">A SPATIAL COMBAT TRIAL</div>
@@ -163,10 +166,6 @@
           <span>VERSION 1.0</span><span class="dot"></span><span>SINGLE PLAYER</span><span class="dot"></span><span>THREE.JS</span>
         </div>
       </div>
-      <div class="menu-corner tl"></div>
-      <div class="menu-corner tr"></div>
-      <div class="menu-corner bl"></div>
-      <div class="menu-corner br"></div>
     </div>
 
     <!-- ============ SETTINGS ============ -->
