@@ -1,7 +1,7 @@
 {
   "name": "mortal-clash",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.8",
   "type": "module",
   "description": "MORTAL CLASH - 3D fantasy fighting game for the browser",
   "scripts": {

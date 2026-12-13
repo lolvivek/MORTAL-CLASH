@@ -2,12 +2,13 @@
 
 ## Shipped assets
 
-Most visuals and sounds are generated at runtime. The character rig is the one
-third-party model:
+Most visuals and sounds are generated at runtime. The shipped character assets
+include both project-built models and the third-party Hoodie source model:
 
 | Asset | Origin | Licence |
 | --- | --- | --- |
 | Hoodie character and standard skeleton (`public/assets/models/Hoodie.glb`) | "Hoodie Character" by Quaternius (quaternius.com) | Third-party. The file states no licence; Quaternius packs are usually CC0. Confirm before release |
+| Asura six-arm character, deform rig, materials, and 40-action animation set (`public/assets/models/Asura.glb`, `.fbx`; editable source `tools/blender/Asura.blend`) | Built by `tools/blender/make_asura.py`; 15 combat and supernatural clips retargeted by `tools/blender/asura_retarget.py` from Motifect AI | Character and rig are project-built. Retargeted clips use the Motifect pack under its free personal/commercial project licence; do not redistribute the raw animation files as a standalone product |
 | Vhalzor armor, helm, glow and cape mesh (`public/assets/models/Vhalzor.glb`) | Built in Blender by `tools/blender/make_vhalzor.py` from primitives | Project-owned; its joint weights are rebound to the Hoodie skeleton at runtime |
 | Legacy fighter model (`public/assets/models/Fighter.glb`) | Built in Blender by `tools/blender/make_fighter.py` from primitives | Project-owned; not loaded by the current web game |
 | Procedural hero body | Primitives in `src/characters/CharacterRig.ts` (not used at runtime; palette constants remain in use) | Project-owned |
@@ -19,8 +20,7 @@ third-party model:
 | All sound effects | Synthesised with the Web Audio API in `src/audio/AudioSystem.ts` | Project-owned |
 | Interface (no web fonts, no icon images) | CSS and Unicode glyphs | Project-owned |
 
-This means the game works offline after the first load, and the only third-party
-art attribution to settle is the Quaternius Hoodie model.
+The Quaternius Hoodie model's licence still needs confirmation before release.
 
 ## Reference assets (not shipped)
 
@@ -29,7 +29,8 @@ the game and are not part of the build:
 
 | Asset | Origin | Use |
 | --- | --- | --- |
-| Motifect Combat Motion Pack (40 FBX/BVH clips) | Motifect AI (motifect.io) | Reference for retargeting combat moves; no licence stated in the pack |
+| Motifect Combat Motion Pack (40 FBX/BVH clips) | Motifect AI ([motifect.io](https://motifect.io)) | Free for personal and commercial use in projects; raw animation files may not be redistributed or resold as a standalone product |
+| Motifect Fantasy & Magic Motion Pack (40 FBX/BVH clips) | Motifect AI ([motifect.io](https://motifect.io)) | Free for personal and commercial use in projects; raw animation files may not be redistributed or resold as a standalone product |
 
 ## Runtime libraries
 

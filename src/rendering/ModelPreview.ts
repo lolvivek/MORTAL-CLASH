@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MODEL_PATHS, loadGLTF } from './AssetLoader';
 import { HOODIE_URL } from '../characters/HoodieModel';
-import { VHALZOR_MODEL, type PlayerCharacterId } from '../characters/identity';
+import { ASURA_MODEL, VHALZOR_MODEL, type PlayerCharacterId } from '../characters/identity';
 import type { WeaponId } from '../weapons/Weapons';
 
 const previewUrls = new Map<string, string>();
@@ -85,6 +85,7 @@ export async function generateModelPreviews(): Promise<void> {
 
   await renderItem('char:vhalzor', VHALZOR_MODEL, { yaw: 0.35, pitch: 0.05, focusUpper: true, pad: 1.45 });
   await renderItem('char:hoodie', HOODIE_URL, { yaw: 0.35, pitch: 0.05, focusUpper: true, pad: 1.45 });
+  await renderItem('char:asura', ASURA_MODEL, { yaw: 0.35, pitch: 0.05, focusUpper: true, pad: 1.1 });
 
   await renderItem('weapon:katana', MODEL_PATHS.weapons.katana, { yaw: 0.5, pitch: 0.15, tiltZ: -0.62, pad: 1.2 });
   await renderItem('weapon:greatsword', MODEL_PATHS.weapons.greatsword, { yaw: 0.45, pitch: 0.12, tiltZ: -0.62, pad: 1.18 });

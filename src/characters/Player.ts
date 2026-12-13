@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import RAPIER, { type World, type RigidBody, type Collider, type KinematicCharacterController } from '@dimforge/rapier3d-compat';
 import { HoodieModel } from './HoodieModel';
-import { FighterModel } from './FighterModel';
+import { AsuraModel, FighterModel } from './FighterModel';
 import { PLAYER_PALETTE, type AnimatedCharacter } from './CharacterRig';
 import {
   DEFAULT_PLAYER_CHARACTER,
@@ -138,6 +138,7 @@ export class Player {
       // hoodie skeleton distorted the mesh. Hoodie uses the standard rig.
       vhalzor: new FighterModel(new URL(VHALZOR_MODEL, document.baseURI).href),
       hoodie: new HoodieModel(PLAYER_PALETTE),
+      asura: new AsuraModel(),
     };
     this.rig = this.rigs[this.characterId];
     for (const id of PLAYER_CHARACTER_IDS) {
@@ -680,6 +681,7 @@ export class Player {
         ? { pose: this.attack.pose, phase: clamp(this.attackTime / this.attack.duration, 0, 1) }
         : null,
       block: this.blocking ? clamp(this.blockTime * 9, 0, 1) : 0,
+      dodge: this.dodgeTime > 0 ? 1 : 0,
       hit: this.hitTimer * this.hitStrength,
       hitDir: { x: this.hitDir.x, z: this.hitDir.z },
       dead: 0,

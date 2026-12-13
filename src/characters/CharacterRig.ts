@@ -52,6 +52,7 @@ export interface AnimState {
   vy: number;
   attack: { pose: AttackPose; phase: number } | null;
   block: number;
+  dodge?: number;
   hit: number;
   /** Direction the body is being pushed, in world space (for hit lean). */
   hitDir?: { x: number; z: number };

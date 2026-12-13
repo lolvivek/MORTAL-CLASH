@@ -1,6 +1,6 @@
 # MORTAL CLASH — Development Status
 
-Last updated: 2026-12-12 · Version 1.0.7
+Last updated: 2026-12-13 · Version 1.0.8
 
 Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 
@@ -22,7 +22,8 @@ Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 | Portrait / landscape interface | COMPLETED | Menu, HUD, pause and game-over screenshots at 390x844 and 844x390; portrait asks to rotate; touch controls render in landscape |
 | Playable character selection | COMPLETED | Main-menu selection entered the arena as Hoodie and updated the HUD; Vhalzor remains the default |
 | Weapon in hand | COMPLETED | All four weapons (katana, greatsword, dual, spear) attach at the hand bone on both characters; katana size fixed by cancelling the armature's 100x bone scale |
-| Motifect combat clips retargeted | NOT STARTED | 40 FBX/BVH clips in `viveks res/`; the hoodie's own clips drive the moves for now |
+| Asura six-arm character | COMPLETED | Playable from the main-menu character picker; `Asura.blend`, GLB and FBX generated; 8,700 triangles, 144 editable bones (90 finger bones), 8 IK chains, 40 actions, 12 packed 512px material maps |
+| Motifect clips retargeted | COMPLETED | 15 combat and magic clips baked onto Asura; runtime uses 18 Asura actions for locomotion, punches, combos, kicks, heavy attacks, supernatural arm attacks and defense, dodges, hit reactions, jumping, death, and casts |
 | Vhalzor player model | COMPLETED | Browser check: Vhalzor GLB mesh renders on the shared 62-joint skeleton with no load or console errors |
 | Vhalzor back view | COMPLETED | Rendered in Blender from behind; helm covers the head and the cape joins without gaps |
 | Vhalzor model detail | COMPLETED | GLB checked: 9 materials, 9 mesh parts, 1144 vertices, 12 animations. The old fighter has 4 materials and 456 vertices |
@@ -55,7 +56,8 @@ Status labels: NOT STARTED · IN PROGRESS · COMPLETED · BLOCKED
 
 ## Missing / post-V1
 
-- Retarget the Motifect combat clip pack onto the standard rig.
+- Retarget the Motifect combat clip pack onto the standard Hoodie rig if those
+  clips are needed on that character.
 - Additional arenas, bosses, progression, story.
 - Multiplayer and backend (Node.js, WebSockets, PostgreSQL/Supabase).
 - Save/profile system.
